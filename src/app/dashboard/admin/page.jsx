@@ -6,7 +6,11 @@ import { getPublicCurriculum } from '@/lib/api/curriculum';
 import { getPublicClassroomResources } from '@/lib/api/classroom';
 import { getUserList } from '@/lib/api/users';
 import { Users, FileText, BookOpen, Layers } from 'lucide-react';
-import AdminGrowthAnalytics from '@/components/dashboard/AdminGrowthAnalytics';
+import dynamic from 'next/dynamic';
+const AdminGrowthAnalytics = dynamic(() => import('@/components/dashboard/AdminGrowthAnalytics'), {
+    loading: () => <div className="animate-pulse h-64 bg-slate-900/40 rounded-2xl" />,
+    ssr: false
+});
 
 const AdminDashboardPage = async () => {
     let totalUsers = 0;

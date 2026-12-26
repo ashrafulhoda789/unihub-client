@@ -38,20 +38,16 @@ export default function FacultyDashboardPage() {
             try {
                 setLoading(true);
 
-                // 1. Fetch Assigned Pitches
-                const pitchRes = await getPitchForSpecificUser(userId);
+                const [pitchRes, curriculumRes, classroomRes, joinReqRes] = await Promise.all([
+                    getPitchForSpecificUser(userId),
+                    getResources(userEmail),
+                    getClassroomResources(userEmail),
+                    getUserJoinRequests(userId, { limit: 5 })
+                ]);
+
                 const pitchesList = pitchRes?.data || pitchRes || [];
-
-                // 2. Fetch Curriculum Resources (Total created curriculum)
-                const curriculumRes = await getResources(userEmail);
                 const curriculumsList = curriculumRes?.data || curriculumRes?.resources || [];
-
-                // 3. Fetch Classroom Resources
-                const classroomRes = await getClassroomResources(userEmail);
                 const classroomList = classroomRes?.data || classroomRes?.resources || [];
-
-                // 4. Fetch Recent Join Requests
-                const joinReqRes = await getUserJoinRequests(userId, { limit: 5 });
                 const requestsList = joinReqRes?.data || joinReqRes?.requests || [];
 
                 setStats({

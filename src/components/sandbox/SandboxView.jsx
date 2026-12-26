@@ -5,7 +5,11 @@ import JSZip from "jszip";
 import { Download, Play, FolderTree, X } from "lucide-react";
 import { initialFiles } from "@/lib/constants/initialFiles";
 import FileTree from "./FileTree";
-import CodeEditor from "./Editor";
+import dynamic from 'next/dynamic';
+const CodeEditor = dynamic(() => import('./Editor'), {
+    loading: () => <div className="animate-pulse h-full bg-slate-900/40" />,
+    ssr: false
+});
 import ConsoleOutput from "./Console";
 import TabBar from "./TabBar";
 import CreateFileModal from "./CreateFileModal";

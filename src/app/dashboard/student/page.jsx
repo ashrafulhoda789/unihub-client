@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
     Layers,
     CheckSquare,
@@ -44,41 +44,38 @@ export default function StudentDashboardPage() {
             setLoading(true);
             setError(null);
 
-            // 1. Fetch pitches assigned to / associated with the user
-            const pitchRes = await getPitchForSpecificUser(userId);
+            const [pitchRes, requestRes] = await Promise.all([
+                getPitchForSpecificUser(userId),
+                getOwnerIncomingRequests(userId)
+            ]);
             const userPitches = pitchRes?.success
                 ? (pitchRes.data || pitchRes.pitches || [])
                 : (Array.isArray(pitchRes) ? pitchRes : (pitchRes?.data || []));
             setAssignedPitches(userPitches);
 
-            // 2. Fetch tasks for each pitch workspace
-            let allTasks = [];
-            for (const pitch of userPitches) {
-                const wsId = pitch.workspaceId || pitch._id || pitch.id;
-                if (wsId) {
-                    const taskRes = await getWorkspaceTasks(wsId);
-                    const tasksData = taskRes?.success
-                        ? (taskRes.data || taskRes.tasks || [])
-                        : (Array.isArray(taskRes) ? taskRes : (taskRes?.data || []));
-
-                    if (Array.isArray(tasksData)) {
-                        const enrichedTasks = tasksData.map(t => ({
-                            ...t,
-                            workspaceId: wsId,
-                            pitchId: pitch._id || pitch.id
-                        }));
-                        allTasks = [...allTasks, ...enrichedTasks];
-                    }
-                }
-            }
-            setWorkspaceTasks(allTasks);
-
-            // 3. Fetch joining requests for pitches created/owned by this student
-            const requestRes = await getOwnerIncomingRequests(userId);
             const requestsData = requestRes?.success
                 ? (requestRes.data || requestRes.requests || [])
                 : (Array.isArray(requestRes) ? requestRes : (requestRes?.data || []));
             setIncomingRequests(requestsData);
+
+            // 2. Fetch tasks for all pitch workspaces in parallel
+            const taskResults = await Promise.all(
+                userPitches.map(async (pitch) => {
+                    const wsId = pitch.workspaceId || pitch._id || pitch.id;
+                    if (!wsId) return [];
+                    const taskRes = await getWorkspaceTasks(wsId);
+                    const tasksData = taskRes?.success
+                        ? (taskRes.data || taskRes.tasks || [])
+                        : (Array.isArray(taskRes) ? taskRes : (taskRes?.data || []));
+                    if (!Array.isArray(tasksData)) return [];
+                    return tasksData.map(t => ({
+                        ...t,
+                        workspaceId: wsId,
+                        pitchId: pitch._id || pitch.id
+                    }));
+                })
+            );
+            setWorkspaceTasks(taskResults.flat());
 
         } catch (err) {
             setError(err.message || 'Failed to load dashboard data');
@@ -94,12 +91,12 @@ export default function StudentDashboardPage() {
     // Stat Calculations
     const totalAssignedPitch = assignedPitches.length;
     const totalSelfAssignedTask = workspaceTasks.length;
-    const totalCompletedTask = workspaceTasks.filter(
+    const totalCompletedTask = useMemo(() => workspaceTasks.filter(
         (task) => {
             const status = (task.status || task.state || '').toUpperCase();
             return status === 'COMPLETED' || status === 'DONE';
         }
-    ).length;
+    ).length, [workspaceTasks]);
 
     if (loading) {
         return (
