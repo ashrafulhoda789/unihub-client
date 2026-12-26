@@ -6,11 +6,7 @@ import { getPublicCurriculum } from '@/lib/api/curriculum';
 import { getPublicClassroomResources } from '@/lib/api/classroom';
 import { getUserList } from '@/lib/api/users';
 import { Users, FileText, BookOpen, Layers } from 'lucide-react';
-import dynamic from 'next/dynamic';
-const AdminGrowthAnalytics = dynamic(() => import('@/components/dashboard/AdminGrowthAnalytics'), {
-    loading: () => <div className="animate-pulse h-64 bg-slate-900/40 rounded-2xl" />,
-    ssr: false
-});
+import AdminGrowthAnalyticsClient from '@/components/dashboard/AdminGrowthAnalyticsClient';
 
 const AdminDashboardPage = async () => {
     let totalUsers = 0;
@@ -73,7 +69,7 @@ const AdminDashboardPage = async () => {
             </div>
 
             {/* Analytics Section (Growth Chart) - Dynamic Data Passed */}
-            <AdminGrowthAnalytics users={rawUsersList} resources={combinedResources} />
+            <AdminGrowthAnalyticsClient users={rawUsersList} resources={combinedResources} />
 
             {/* Tables Section (Latest Pitches & Resources) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
