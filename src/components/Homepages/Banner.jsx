@@ -6,7 +6,7 @@ import { Rocket, BookOpen, ArrowRight, Code, ShieldCheck, Users } from "lucide-r
 
 export default function HeroBanner() {
     return (
-        <section className="bg-[var(--bg-root)] border-b border-[var(--border-subtle)] pt-14 pb-16 lg:pt-20 lg:pb-24">
+        <section className="relative overflow-hidden bg-[var(--bg-root)] border-b border-[var(--border-subtle)] pt-14 pb-16 lg:pt-20 lg:pb-24">
             <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Heading + CTA */}
                 <div className="text-center max-w-3xl mx-auto">
@@ -66,68 +66,80 @@ export default function HeroBanner() {
                     </motion.div>
                 </div>
 
-                {/* Workspace Showcase Frame */}
+                {/* Workspace Showcase Frame + Back Glow */}
                 <motion.div
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.26 }}
-                    className="mt-12 rounded-2xl bg-[var(--bg-section)] border border-[var(--border-subtle)] p-3 sm:p-5"
+                    className="relative mt-12"
                 >
-                    <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] overflow-hidden">
-                        {/* Minimal Window Strip */}
-                        <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--bg-section-alt)] border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-                            <div className="flex items-center gap-1.5">
-                                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-strong)]" />
-                                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-strong)]" />
-                                <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]" />
-                            </div>
-                            <span className="font-medium text-[var(--text-primary)]">
-                                UniHub Workspace Preview
-                            </span>
-                            <span className="px-2 py-0.5 rounded bg-[var(--badge-bg)] border border-[var(--badge-border)] text-[var(--badge-text)]">
-                                Live Flow
-                            </span>
-                        </div>
+                    {/* Soft Burnt-Amber Backlight Halo */}
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-x-6 -inset-y-4 rounded-3xl bg-[#B45309]/15 blur-3xl"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-1/2 top-1/2 h-64 w-3/4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FEF3C7]/80 blur-3xl"
+                    />
 
-                        {/* Replace with your real workspace screenshot */}
-                        <div className="aspect-[16/9] w-full bg-[var(--bg-section)] flex items-center justify-center">
-                            <img
-                                src="https://i.ibb.co.com/hFYk8KRQ/image.png"
-                                alt="UniHub workspace dashboard, Kanban board, and code editor"
-                                className="w-full h-full object-cover object-top"
-                            />
-                        </div>
-                    </div>
+                    <div className="relative rounded-2xl bg-[var(--bg-section)] border border-[var(--border-subtle)] p-3 sm:p-5">
+                        <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] overflow-hidden">
+                            {/* Minimal Window Strip */}
+                            <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--bg-section-alt)] border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                                <div className="flex items-center gap-1.5">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-strong)]" />
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-strong)]" />
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]" />
+                                </div>
+                                <span className="font-medium text-[var(--text-primary)]">
+                                    UniHub Workspace Preview
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-[var(--badge-bg)] border border-[var(--badge-border)] text-[var(--badge-text)]">
+                                    Live Flow
+                                </span>
+                            </div>
 
-                    {/* Compact Flat Feature Strip */}
-                    <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-left">
-                        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
-                            <div className="p-2 rounded-md bg-[var(--bg-section)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
-                                <Users className="w-4 h-4" />
-                            </div>
-                            <div>
-                                <h4 className="text-[var(--text-primary)] font-semibold text-sm">Matchmaking</h4>
-                                <p className="text-[var(--text-secondary)] text-xs">Find peers &amp; supervisors</p>
-                            </div>
-                        </div>
-
-                        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
-                            <div className="p-2 rounded-md bg-[var(--bg-section)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
-                                <Code className="w-4 h-4" />
-                            </div>
-                            <div>
-                                <h4 className="text-[var(--text-primary)] font-semibold text-sm">In-Browser IDE</h4>
-                                <p className="text-[var(--text-secondary)] text-xs">C, C++, Python &amp; Java</p>
+                            {/* Replace with your real workspace screenshot */}
+                            <div className="aspect-[16/9] w-full bg-[var(--bg-section)] flex items-center justify-center">
+                                <img
+                                    src="https://i.ibb.co.com/hFYk8KRQ/image.png"
+                                    alt="UniHub workspace dashboard, Kanban board, and code editor"
+                                    className="w-full h-full object-cover object-top"
+                                />
                             </div>
                         </div>
 
-                        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
-                            <div className="p-2 rounded-md bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)]">
-                                <ShieldCheck className="w-4 h-4" />
+                        {/* Compact Flat Feature Strip */}
+                        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-left">
+                            <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
+                                <div className="p-2 rounded-md bg-[var(--bg-section)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                                    <Users className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h4 className="text-[var(--text-primary)] font-semibold text-sm">Matchmaking</h4>
+                                    <p className="text-[var(--text-secondary)] text-xs">Find peers &amp; supervisors</p>
+                                </div>
                             </div>
-                            <div>
-                                <h4 className="text-[var(--text-primary)] font-semibold text-sm">Agile Validation</h4>
-                                <p className="text-[var(--text-secondary)] text-xs">Faculty review gates</p>
+
+                            <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
+                                <div className="p-2 rounded-md bg-[var(--bg-section)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                                    <Code className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h4 className="text-[var(--text-primary)] font-semibold text-sm">In-Browser IDE</h4>
+                                    <p className="text-[var(--text-secondary)] text-xs">C, C++, Python &amp; Java</p>
+                                </div>
+                            </div>
+
+                            <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
+                                <div className="p-2 rounded-md bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)]">
+                                    <ShieldCheck className="w-4 h-4" />
+                                </div>
+                                <div>
+                                    <h4 className="text-[var(--text-primary)] font-semibold text-sm">Agile Validation</h4>
+                                    <p className="text-[var(--text-secondary)] text-xs">Faculty review gates</p>
+                                </div>
                             </div>
                         </div>
                     </div>
