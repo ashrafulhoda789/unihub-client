@@ -40,8 +40,7 @@ export default async function LiveSystemStatsSection() {
             ? usersRes.length
             : usersRes?.data?.length || usersRes?.total || 120;
 
-        totalPitches =
-            pitchesRes?.total || pitchesRes?.count || 45;
+        totalPitches = pitchesRes?.total || pitchesRes?.count || 45;
 
         const curriculumTotal =
             curriculumRes?.total || curriculumRes?.count || 0;
@@ -54,8 +53,7 @@ export default async function LiveSystemStatsSection() {
                 ? curriculumTotal + classroomTotal
                 : 85;
 
-        activeSupervisions =
-            Math.floor(totalPitches * 0.75) || 30;
+        activeSupervisions = Math.floor(totalPitches * 0.75) || 30;
     } catch (error) {
         console.error("Failed to fetch system stats:", error);
     }
@@ -68,13 +66,11 @@ export default async function LiveSystemStatsSection() {
             description:
                 "Students, faculty members and academic contributors",
             tag: "Community",
-            accent: "indigo",
-            gradient:
-                "from-indigo-500/20 via-indigo-500/5 to-transparent",
-            iconBg:
-                "bg-indigo-500/10 border-indigo-400/20 text-indigo-400",
-            glow:
-                "group-hover:shadow-indigo-500/20",
+            progressWidth: "w-[82%]",
+            cardSurface: "bg-[#FFFFFF]",
+            iconBox:
+                "bg-[#FEF3C7] border-[#E2E6EC] text-[#92400E]",
+            barColor: "bg-[#B45309]",
         },
         {
             icon: FolderGit2,
@@ -83,13 +79,11 @@ export default async function LiveSystemStatsSection() {
             description:
                 "Ideas, proposals and collaborative project workflows",
             tag: "Innovation",
-            accent: "cyan",
-            gradient:
-                "from-cyan-500/20 via-cyan-500/5 to-transparent",
-            iconBg:
-                "bg-cyan-500/10 border-cyan-400/20 text-cyan-400",
-            glow:
-                "group-hover:shadow-cyan-500/20",
+            progressWidth: "w-[70%]",
+            cardSurface: "bg-[#ECEFF4]",
+            iconBox:
+                "bg-[#FFFFFF] border-[#D1D5DB] text-[#111827]",
+            barColor: "bg-[#374151]",
         },
         {
             icon: BookOpen,
@@ -98,13 +92,11 @@ export default async function LiveSystemStatsSection() {
             description:
                 "Learning materials, syllabi, notes and classroom docs",
             tag: "Learning",
-            accent: "emerald",
-            gradient:
-                "from-emerald-500/20 via-emerald-500/5 to-transparent",
-            iconBg:
-                "bg-emerald-500/10 border-emerald-400/20 text-emerald-400",
-            glow:
-                "group-hover:shadow-emerald-500/20",
+            progressWidth: "w-[88%]",
+            cardSurface: "bg-[#FAF8F5]",
+            iconBox:
+                "bg-[#FFFFFF] border-[#E2E6EC] text-[#78350F]",
+            barColor: "bg-[#78350F]",
         },
         {
             icon: UserCheck,
@@ -113,161 +105,108 @@ export default async function LiveSystemStatsSection() {
             description:
                 "Mentorships, project reviews and ongoing guidance",
             tag: "Mentorship",
-            accent: "rose",
-            gradient:
-                "from-rose-500/20 via-rose-500/5 to-transparent",
-            iconBg:
-                "bg-rose-500/10 border-rose-400/20 text-rose-400",
-            glow:
-                "group-hover:shadow-rose-500/20",
+            progressWidth: "w-[76%]",
+            cardSurface: "bg-[#FEF2F2]",
+            iconBox:
+                "bg-[#FFFFFF] border-[#E2E6EC] text-[#991B1B]",
+            barColor: "bg-[#991B1B]",
         },
     ];
 
     return (
-        <section className="relative overflow-hidden border-t border-slate-800/70 bg-[#080c15] py-28 text-slate-100">
-
-            {/* Background Effects */}
-            <div className="pointer-events-none absolute inset-0">
-                <div className="absolute left-[8%] top-[20%] h-72 w-72 rounded-full bg-indigo-600/10 blur-[130px]" />
-                <div className="absolute right-[10%] bottom-[10%] h-72 w-72 rounded-full bg-cyan-600/10 blur-[130px]" />
-
-                {/* Grid */}
-                <div
-                    className="absolute inset-0 opacity-[0.025]"
-                    style={{
-                        backgroundImage:
-                            "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
-                        backgroundSize: "45px 45px",
-                    }}
-                />
-            </div>
-
-            <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
+        <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-section)] py-20 lg:py-24 text-[var(--text-primary)]">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Header */}
-                <div className="mx-auto mb-16 max-w-3xl text-center">
-
-                    <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-500/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-indigo-300">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Platform Impact
+                <div className="mx-auto mb-14 max-w-3xl text-center">
+                    <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[var(--badge-highlight-bg)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--badge-highlight-text)]">
+                        <Sparkles className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                        <span>Platform Impact</span>
                     </div>
 
-                    <h2 className="mb-5 text-3xl font-black tracking-tight text-white sm:text-5xl">
+                    <h2 className="mb-3.5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
                         Live System{" "}
-                        <span className="bg-gradient-to-r from-indigo-400 via-indigo-500 to-indigo-700 bg-clip-text text-transparent">
+                        <span className="text-[var(--accent-primary)]">
                             Statistics
                         </span>
                     </h2>
 
-                    <p className="mx-auto max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
-                        Real-time metrics showcasing engagement,
-                        collaboration and academic growth across UniHub.
+                    <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                        Real-time metrics showcasing engagement, collaboration
+                        and academic growth across UniHub.
                     </p>
                 </div>
 
                 {/* Cards */}
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                    {stats.map((stat, index) => {
+                    {stats.map((stat) => {
                         const IconComponent = stat.icon;
 
                         return (
                             <div
-                                key={index}
-                                className={`group relative overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#0d1422]/90 p-[1px] shadow-xl transition-all duration-500 hover:-translate-y-2 hover:border-white/[0.14] hover:shadow-2xl ${stat.glow}`}
+                                key={stat.label}
+                                className={`group flex min-h-[300px] flex-col justify-between rounded-2xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] ${stat.cardSurface} p-6 sm:p-7 transition-colors`}
                             >
-                                {/* Gradient Border */}
-                                <div
-                                    className={`absolute inset-0 bg-gradient-to-br ${stat.gradient} opacity-70 transition-opacity duration-500 group-hover:opacity-100`}
-                                />
-
-                                {/* Card */}
-                                <div className="relative flex h-full min-h-[330px] flex-col overflow-hidden rounded-[27px] bg-[#0d1422]/95 p-7">
-
-                                    {/* Decorative Orb */}
-                                    <div
-                                        className={`absolute -right-14 -top-14 h-36 w-36 rounded-full bg-${stat.accent}-500/10 blur-2xl transition-all duration-500 group-hover:scale-150`}
-                                    />
-
-                                    {/* Top */}
-                                    <div className="relative flex items-start justify-between">
-
-                                        {/* Icon */}
+                                <div>
+                                    {/* Top Row */}
+                                    <div className="flex items-start justify-between gap-3">
                                         <div
-                                            className={`flex h-14 w-14 items-center justify-center rounded-2xl border ${stat.iconBg} shadow-lg transition-all duration-500 group-hover:scale-110 group-hover:rotate-3`}
+                                            className={`flex h-12 w-12 items-center justify-center rounded-xl border ${stat.iconBox}`}
                                         >
-                                            <IconComponent className="h-6 w-6" />
+                                            <IconComponent className="h-5 w-5" />
                                         </div>
 
-                                        {/* Live */}
-                                        <div className="flex items-center gap-2 rounded-full border border-emerald-400/10 bg-emerald-400/5 px-3 py-1.5">
-                                            <span className="relative flex h-2 w-2">
-                                                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                                                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                                            </span>
-
-                                            <span className="text-[10px] font-bold tracking-widest text-emerald-400">
+                                        <div className="flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--badge-highlight-bg)] px-3 py-1">
+                                            <span className="h-2 w-2 rounded-full bg-[var(--accent-primary)]" />
+                                            <span className="text-[10px] font-bold tracking-widest text-[var(--badge-highlight-text)]">
                                                 LIVE
                                             </span>
                                         </div>
                                     </div>
 
-                                    {/* Main Content */}
-                                    <div className="relative mt-8">
-
-                                        <div className="mb-1 flex items-end gap-2">
-                                            <h3 className="text-5xl font-black tracking-[-0.04em] text-white transition-all duration-300 group-hover:tracking-[-0.02em]">
+                                    {/* Metric */}
+                                    <div className="mt-7">
+                                        <div className="mb-1 flex items-end gap-1.5">
+                                            <h3 className="text-4xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)] tabular-nums">
                                                 {stat.count}
                                             </h3>
-
-                                            <ArrowUpRight className="mb-2 h-5 w-5 text-slate-600 transition-all duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-white" />
+                                            <ArrowUpRight className="mb-1.5 h-5 w-5 text-[var(--text-secondary)] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--accent-primary)]" />
                                         </div>
 
-                                        <h4 className="mb-3 text-lg font-bold text-slate-100">
+                                        <h4 className="mb-2 text-lg font-bold text-[var(--text-primary)]">
                                             {stat.label}
                                         </h4>
 
-                                        <p className="text-sm leading-6 text-slate-500">
+                                        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                                             {stat.description}
                                         </p>
                                     </div>
+                                </div>
 
-                                    {/* Spacer */}
-                                    <div className="flex-1" />
+                                {/* Bottom */}
+                                <div className="mt-7 pt-5 border-t border-[var(--border-subtle)]">
+                                    <div className="mb-3 flex items-center justify-between">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                                            {stat.tag}
+                                        </span>
 
-                                    {/* Bottom */}
-                                    <div className="relative mt-8">
-
-                                        <div className="mb-4 flex items-center justify-between">
-                                            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
-                                                {stat.tag}
-                                            </span>
-
-                                            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-600">
-                                                <Activity className="h-3 w-3" />
-                                                VERIFIED
-                                            </div>
-                                        </div>
-
-                                        {/* Progress Line */}
-                                        <div className="h-1 overflow-hidden rounded-full bg-white/[0.05]">
-                                            <div
-                                                className={`h-full w-[72%] rounded-full bg-gradient-to-r from-${stat.accent}-500 to-${stat.accent}-300 transition-all duration-700 group-hover:w-[92%]`}
-                                            />
-                                        </div>
-
-                                        <div className="mt-3 flex items-center justify-between">
-                                            <span className="text-[10px] text-slate-600">
-                                                System activity
-                                            </span>
-
-                                            <span className="text-[10px] font-bold text-slate-500 transition-colors group-hover:text-slate-300">
-                                                UPDATED
-                                            </span>
+                                        <div className="flex items-center gap-1 text-[10px] font-semibold text-[var(--text-secondary)]">
+                                            <Activity className="h-3 w-3 text-[var(--accent-primary)]" />
+                                            VERIFIED
                                         </div>
                                     </div>
 
-                                    {/* Shine */}
-                                    <div className="pointer-events-none absolute -left-40 top-0 h-full w-32 rotate-12 bg-white/[0.03] blur-xl transition-all duration-700 group-hover:left-[120%]" />
+                                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                                        <div
+                                            className={`h-full rounded-full ${stat.barColor} ${stat.progressWidth} transition-all duration-500 group-hover:w-full`}
+                                        />
+                                    </div>
+
+                                    <div className="mt-2.5 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
+                                        <span>System activity</span>
+                                        <span className="font-semibold text-[var(--text-primary)]">
+                                            UPDATED
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
                         );
@@ -276,8 +215,8 @@ export default async function LiveSystemStatsSection() {
 
                 {/* Bottom Status */}
                 <div className="mt-10 flex justify-center">
-                    <div className="flex items-center gap-2 rounded-full border border-white/[0.06] bg-white/[0.02] px-4 py-2 text-xs text-slate-500">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-root)] px-4 py-2 text-xs text-[var(--text-secondary)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
                         Statistics are synchronized with the live platform
                     </div>
                 </div>

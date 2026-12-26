@@ -4,12 +4,11 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { admin } from "better-auth/plugins";
 
 const client = new MongoClient(process.env.MONGO_DB_URI);
-const db = client.db('unihub_db');
+const db = client.db("unihub_db");
 
 export const auth = betterAuth({
     database: mongodbAdapter(db, {
-        
-        client
+        client,
     }),
     emailAndPassword: {
         enabled: true,
@@ -26,7 +25,13 @@ export const auth = betterAuth({
                 type: "string",
                 required: true,
                 defaultValue: "student",
-                input: true,
+                input: false, // client direct role spoof korte parbe na
+            },
+            requestedRole: {
+                type: "string",
+                required: false,
+                defaultValue: "student",
+                input: true, // sign-up payload theke requestedRole accept korbe
             },
         },
     },
@@ -34,12 +39,14 @@ export const auth = betterAuth({
         user: {
             create: {
                 before: async (user) => {
-                    const chosenRole = user.requestedRole === "faculty" ? "faculty" : "student";
+                    const requestedRole =
+                        user.requestedRole === "faculty" ? "faculty" : "student";
 
                     return {
                         data: {
                             ...user,
-                            role: chosenRole,
+                            requestedRole,
+                            role: requestedRole, // approval flow lagle ekhane "student" rekho
                         },
                     };
                 },
@@ -48,7 +55,7 @@ export const auth = betterAuth({
     },
     plugins: [
         admin({
-            defaultRole: 'student'
-        })
-    ]
+            defaultRole: "student",
+        }),
+    ],
 });

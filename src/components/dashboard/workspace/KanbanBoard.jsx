@@ -1,23 +1,56 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import SubmitProofModal from "./SubmitProofModal";
 import TaskDetailModal from "./TaskDetailModal";
 import { deleteTask, updateTaskStatus } from "@/lib/action/tasks";
 
 const MAIN_COLUMNS = [
-    { id: "TODO", label: "To Do", color: "border-slate-700 bg-slate-800/20 text-slate-300" },
-    { id: "IN_PROGRESS", label: "In Progress", color: "border-blue-800/40 bg-blue-950/20 text-blue-400" },
-    { id: "IN_REVIEW", label: "In Review", color: "border-purple-800/40 bg-purple-950/20 text-purple-400" },
-    { id: "DONE", label: "Done", color: "border-emerald-800/40 bg-emerald-950/20 text-emerald-400" },
+    {
+        id: "TODO",
+        label: "To Do",
+        headerClass: "border-[#E2E6EC] bg-[#FAF8F5] text-[#374151]",
+        countClass: "border-[#D1D5DB] bg-[#FFFFFF] text-[#4B5563]",
+    },
+    {
+        id: "IN_PROGRESS",
+        label: "In Progress",
+        headerClass: "border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]",
+        countClass: "border-[#B45309]/30 bg-[#FFFFFF] text-[#92400E]",
+    },
+    {
+        id: "IN_REVIEW",
+        label: "In Review",
+        headerClass: "border-[#E2E6EC] bg-[#F5F7FA] text-[#78350F]",
+        countClass: "border-[#D1D5DB] bg-[#FFFFFF] text-[#78350F]",
+    },
+    {
+        id: "DONE",
+        label: "Done",
+        headerClass: "border-[#78350F]/30 bg-[#FAF8F5] text-[#78350F]",
+        countClass: "border-[#78350F]/30 bg-[#FEF3C7] text-[#78350F]",
+    },
 ];
 
 const BACKLOG_COLUMN = {
     id: "BACKLOG",
     label: "Backlog (Overdue Tasks)",
-    color: "border-rose-800/40 bg-rose-950/20 text-rose-400",
+    headerClass: "border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]",
+    countClass: "border-[#991B1B]/30 bg-[#FFFFFF] text-[#991B1B]",
 };
+
+const DUE_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+});
+
+function formatDueDate(dateValue) {
+    if (!dateValue) return "No date";
+    const parsed = new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return "No date";
+    return DUE_DATE_FORMATTER.format(parsed);
+}
 
 export default function KanbanBoard({
     tasks = [],
@@ -25,7 +58,7 @@ export default function KanbanBoard({
     isSupervisor,
     isLeadDev,
     onTaskUpdated,
-    onTaskDeleted
+    onTaskDeleted,
 }) {
     const [reviewModalOpen, setReviewModalOpen] = useState(false);
     const [selectedTaskForReview, setSelectedTaskForReview] = useState(null);
@@ -42,73 +75,110 @@ export default function KanbanBoard({
     const [taskToDeleteId, setTaskToDeleteId] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const safeTasks = Array.isArray(tasks) ? tasks : [];
+    const safeTasks = useMemo(
+        () => (Array.isArray(tasks) ? tasks : []),
+        [tasks]
+    );
 
-    // Status Change Handler
-    const handleStatusChange = async (taskId, targetStatus, submissionUrl = null) => {
-        setLoadingTaskId(taskId);
-        try {
-            const res = await updateTaskStatus(taskId, {
-                targetStatus,
-                userId: currentUserId,
-                submissionUrl,
-            });
-
-            if (res.success) {
-                onTaskUpdated(taskId, targetStatus, submissionUrl);
-
-                if (selectedTaskForDetail && selectedTaskForDetail._id === taskId) {
-                    setSelectedTaskForDetail((prev) => ({ ...prev, status: targetStatus, submissionUrl }));
-                }
+    const groupedTasks = useMemo(() => {
+        const buckets = {
+            TODO: [],
+            IN_PROGRESS: [],
+            IN_REVIEW: [],
+            DONE: [],
+            BACKLOG: [],
+        };
+        for (const task of safeTasks) {
+            if (buckets[task.status]) {
+                buckets[task.status].push(task);
+            } else {
+                buckets.TODO.push(task);
             }
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setLoadingTaskId(null);
         }
-    };
+        return buckets;
+    }, [safeTasks]);
 
-    const initiateStatusChange = (task, newStatus) => {
-        if (newStatus === "DONE" && !isSupervisor) {
-            setModalMessage("Only Supervisor can move tasks to DONE.");
-            setIsModalOpen(true);
-            return;
-        }
+    const handleStatusChange = useCallback(
+        async (taskId, targetStatus, submissionUrl = null) => {
+            setLoadingTaskId(taskId);
+            try {
+                const res = await updateTaskStatus(taskId, {
+                    targetStatus,
+                    userId: currentUserId,
+                    submissionUrl,
+                });
 
-        if (newStatus === "IN_REVIEW") {
-            setSelectedTaskForReview({ taskId: task._id, targetStatus: newStatus });
-            setReviewModalOpen(true);
-        } else {
-            handleStatusChange(task._id, newStatus);
-        }
-    };
+                if (res?.success) {
+                    onTaskUpdated?.(taskId, targetStatus, submissionUrl);
 
-    const handleProofSubmit = (submissionUrl) => {
-        if (selectedTaskForReview) {
-            handleStatusChange(selectedTaskForReview.taskId, selectedTaskForReview.targetStatus, submissionUrl);
-            setReviewModalOpen(false);
-            setSelectedTaskForReview(null);
-        }
-    };
+                    setSelectedTaskForDetail((prev) =>
+                        prev && prev._id === taskId
+                            ? { ...prev, status: targetStatus, submissionUrl }
+                            : prev
+                    );
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setLoadingTaskId(null);
+            }
+        },
+        [currentUserId, onTaskUpdated]
+    );
 
-    // Card click event handler
-    const handleCardClick = (task) => {
+    const initiateStatusChange = useCallback(
+        (task, newStatus) => {
+            if (newStatus === "DONE" && !isSupervisor) {
+                setModalMessage("Only Supervisor can move tasks to DONE.");
+                setIsModalOpen(true);
+                return;
+            }
+
+            if (newStatus === "IN_REVIEW") {
+                setSelectedTaskForReview({
+                    taskId: task._id,
+                    targetStatus: newStatus,
+                });
+                setReviewModalOpen(true);
+            } else {
+                handleStatusChange(task._id, newStatus);
+            }
+        },
+        [isSupervisor, handleStatusChange]
+    );
+
+    const handleProofSubmit = useCallback(
+        (submissionUrl) => {
+            if (selectedTaskForReview) {
+                handleStatusChange(
+                    selectedTaskForReview.taskId,
+                    selectedTaskForReview.targetStatus,
+                    submissionUrl
+                );
+                setReviewModalOpen(false);
+                setSelectedTaskForReview(null);
+            }
+        },
+        [selectedTaskForReview, handleStatusChange]
+    );
+
+    const handleCardClick = useCallback((task) => {
         setSelectedTaskForDetail(task);
         setDetailModalOpen(true);
-    };
+    }, []);
 
-    const openDeleteConfirmModal = (taskId) => {
+    const openDeleteConfirmModal = useCallback((taskId) => {
         setTaskToDeleteId(taskId);
         setDeleteModalOpen(true);
-    };
+    }, []);
 
-    const confirmDelete = async () => {
+    const confirmDelete = useCallback(async () => {
         if (!taskToDeleteId) return;
         setIsDeleting(true);
         try {
             const res = await deleteTask(taskToDeleteId);
             if (res?.success) {
-                onTaskDeleted(taskToDeleteId);
+                onTaskDeleted?.(taskToDeleteId);
                 if (selectedTaskForDetail?._id === taskToDeleteId) {
                     setDetailModalOpen(false);
                     setSelectedTaskForDetail(null);
@@ -121,30 +191,29 @@ export default function KanbanBoard({
             setDeleteModalOpen(false);
             setTaskToDeleteId(null);
         }
-    };
+    }, [taskToDeleteId, onTaskDeleted, selectedTaskForDetail]);
 
-    // Drag End Handler
-    const onDragEnd = (result) => {
-        const { destination, source, draggableId } = result;
+    const onDragEnd = useCallback(
+        (result) => {
+            const { destination, source, draggableId } = result;
+            if (!destination) return;
 
-        if (!destination) return;
+            if (
+                destination.droppableId === source.droppableId &&
+                destination.index === source.index
+            ) {
+                return;
+            }
 
-        if (
-            destination.droppableId === source.droppableId &&
-            destination.index === source.index
-        ) {
-            return;
-        }
+            const targetStatus = destination.droppableId;
+            const task = safeTasks.find((t) => t._id === draggableId);
+            if (!task) return;
 
-        const targetStatus = destination.droppableId;
-        const task = safeTasks.find((t) => t._id === draggableId);
+            initiateStatusChange(task, targetStatus);
+        },
+        [safeTasks, initiateStatusChange]
+    );
 
-        if (!task) return;
-
-        initiateStatusChange(task, targetStatus);
-    };
-
-    // Card Renderer
     const renderTaskCard = (task, index, isBacklog = false) => (
         <Draggable key={task._id} draggableId={task._id} index={index}>
             {(provided, snapshot) => (
@@ -153,20 +222,24 @@ export default function KanbanBoard({
                     {...provided.draggableProps}
                     {...provided.dragHandleProps}
                     onClick={() => handleCardClick(task)}
-                    className={`bg-[#060b19] border border-slate-800/90 rounded-xl p-3 sm:p-3.5 space-y-2.5 sm:space-y-3 hover:border-slate-700 transition-all shadow-md group relative cursor-pointer ${snapshot.isDragging ? "shadow-2xl border-indigo-500 ring-2 ring-indigo-500/20" : ""
-                        }`}
+                    className={`group relative cursor-pointer space-y-2.5 rounded-xl border bg-[#FFFFFF] p-3 text-[#111827] transition-colors sm:space-y-3 sm:p-3.5 ${
+                        snapshot.isDragging
+                            ? "border-[#B45309] ring-2 ring-[#FEF3C7]"
+                            : "border-[#E2E6EC] hover:border-[#92400E]"
+                    }`}
                 >
-                    <div className="flex justify-between items-start gap-2">
-                        <h4 className="text-xs font-bold text-slate-200 line-clamp-2 leading-snug group-hover:text-indigo-300 transition-colors">
+                    <div className="flex items-start justify-between gap-2">
+                        <h4 className="line-clamp-2 text-xs font-bold leading-snug text-[#111827] transition-colors group-hover:text-[#B45309]">
                             {task.title}
                         </h4>
                         {(isSupervisor || isLeadDev) && (
                             <button
+                                type="button"
                                 onClick={(e) => {
-                                    e.stopPropagation(); // Modal ওপেন না হয়ে যাতে শুধু ডিলিট ট্রিগার হয়
+                                    e.stopPropagation();
                                     openDeleteConfirmModal(task._id);
                                 }}
-                                className="text-slate-400 sm:text-slate-500 hover:text-rose-400 text-xs sm:opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-rose-950/30 shrink-0"
+                                className="shrink-0 rounded p-1 text-xs text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B] sm:opacity-0 sm:group-hover:opacity-100"
                                 title="Delete Task"
                             >
                                 🗑️
@@ -175,61 +248,75 @@ export default function KanbanBoard({
                     </div>
 
                     {task.description && (
-                        <p className="text-[11px] text-slate-400 line-clamp-2">
+                        <p className="line-clamp-2 text-[11px] text-[#4B5563]">
                             {task.description}
                         </p>
                     )}
 
                     {task.submissionUrl && (
                         <div
-                            className="p-1.5 bg-indigo-950/40 border border-indigo-800/30 rounded text-[10px] break-all"
+                            className="break-all rounded-lg border border-[#E2E6EC] bg-[#FAF8F5] p-1.5 text-[10px]"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <span className="text-slate-400">Submission: </span>
+                            <span className="text-[#4B5563]">Submission: </span>
                             <a
                                 href={task.submissionUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-indigo-400 underline truncate inline-block max-w-[140px] xs:max-w-[180px] align-bottom"
+                                className="inline-block max-w-[140px] truncate align-bottom font-semibold text-[#B45309] underline hover:text-[#92400E] sm:max-w-[180px]"
                             >
                                 View Proof Link
                             </a>
                         </div>
                     )}
 
-                    <div className="flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-800/60 pt-2">
-                        <div className="flex -space-x-1 overflow-hidden shrink-0">
+                    <div className="flex items-center justify-between border-t border-[#E2E6EC] pt-2 text-[10px] text-[#4B5563]">
+                        <div className="flex shrink-0 -space-x-1 overflow-hidden">
                             {task.assigneeDetails?.map((assignee, idx) => (
                                 <div
                                     key={idx}
                                     title={assignee.name || "User"}
-                                    className="w-5 h-5 rounded-full bg-slate-700 border border-slate-900 flex items-center justify-center text-[9px] font-bold text-white uppercase"
+                                    className="flex h-5 w-5 items-center justify-center rounded-full border border-[#FFFFFF] bg-[#FEF3C7] text-[9px] font-bold uppercase text-[#92400E]"
                                 >
-                                    {assignee.name ? assignee.name.charAt(0) : "U"}
+                                    {assignee.name
+                                        ? assignee.name.charAt(0)
+                                        : "U"}
                                 </div>
                             ))}
                         </div>
-                        <span className={`truncate ${isBacklog ? "text-rose-400 font-semibold" : ""}`}>
-                            📅 {task.dueDate ? new Date(task.dueDate).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "No date"}
+                        <span
+                            className={`truncate ${
+                                isBacklog
+                                    ? "font-semibold text-[#991B1B]"
+                                    : "text-[#4B5563]"
+                            }`}
+                        >
+                            📅 {formatDueDate(task.dueDate)}
                         </span>
                     </div>
 
                     {!isBacklog && (
                         <div
-                            className="pt-2 border-t border-slate-800/40 flex items-center justify-between gap-2"
+                            className="flex items-center justify-between gap-2 border-t border-[#E2E6EC] pt-2"
                             onClick={(e) => e.stopPropagation()}
                         >
-                            <span className="text-[10px] text-slate-500 shrink-0">Move to:</span>
+                            <span className="shrink-0 text-[10px] text-[#6B7280]">
+                                Move to:
+                            </span>
                             <select
                                 value={task.status}
                                 disabled={loadingTaskId === task._id}
-                                onChange={(e) => initiateStatusChange(task, e.target.value)}
-                                className="bg-[#0b1329] border border-slate-800 text-[10px] text-slate-300 rounded px-1.5 py-1 focus:outline-none cursor-pointer max-w-[120px] sm:max-w-none"
+                                onChange={(e) =>
+                                    initiateStatusChange(task, e.target.value)
+                                }
+                                className="max-w-[120px] cursor-pointer rounded-lg border border-[#D1D5DB] bg-[#F5F7FA] px-2 py-1 text-[10px] font-medium text-[#111827] focus:border-[#B45309] focus:outline-none sm:max-w-none"
                             >
                                 <option value="TODO">To Do</option>
                                 <option value="IN_PROGRESS">In Progress</option>
                                 <option value="IN_REVIEW">In Review</option>
-                                {isSupervisor && <option value="DONE">Done</option>}
+                                {isSupervisor && (
+                                    <option value="DONE">Done</option>
+                                )}
                             </select>
                         </div>
                     )}
@@ -238,26 +325,31 @@ export default function KanbanBoard({
         </Draggable>
     );
 
-    const backlogTasks = safeTasks.filter((t) => t.status === "BACKLOG");
+    const backlogTasks = groupedTasks.BACKLOG;
 
     return (
         <DragDropContext onDragEnd={onDragEnd}>
-            <div className="w-full space-y-4 sm:space-y-6 pb-6">
-
+            <div className="w-full space-y-4 bg-[#FFFFFF] pb-6 text-[#111827] sm:space-y-6">
                 {/* 1. Main Columns */}
                 <div className="w-full">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {MAIN_COLUMNS.map((column) => {
-                            const columnTasks = safeTasks.filter((t) => t.status === column.id);
+                            const columnTasks = groupedTasks[column.id] || [];
 
                             return (
                                 <div
                                     key={column.id}
-                                    className="bg-[#0b1329]/60 border border-slate-800/80 rounded-xl p-3 flex flex-col min-h-[250px] sm:min-h-[350px] lg:h-[70vh]"
+                                    className="flex min-h-[250px] flex-col rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-3 sm:min-h-[350px] lg:h-[70vh]"
                                 >
-                                    <div className={`p-2.5 border rounded-lg mb-3 flex justify-between items-center ${column.color}`}>
-                                        <span className="font-bold text-xs uppercase tracking-wider">{column.label}</span>
-                                        <span className="px-2 py-0.5 text-[10px] font-bold bg-black/40 rounded-full">
+                                    <div
+                                        className={`mb-3 flex items-center justify-between rounded-xl border px-3 py-2.5 ${column.headerClass}`}
+                                    >
+                                        <span className="text-xs font-bold uppercase tracking-wider">
+                                            {column.label}
+                                        </span>
+                                        <span
+                                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${column.countClass}`}
+                                        >
                                             {columnTasks.length}
                                         </span>
                                     </div>
@@ -267,17 +359,27 @@ export default function KanbanBoard({
                                             <div
                                                 ref={provided.innerRef}
                                                 {...provided.droppableProps}
-                                                className={`flex-1 overflow-y-auto space-y-3 pr-1 rounded-lg transition-colors min-h-[150px] ${snapshot.isDraggingOver ? "bg-slate-800/30 ring-1 ring-slate-700" : ""
-                                                    }`}
+                                                className={`min-h-[150px] flex-1 space-y-3 overflow-y-auto rounded-xl pr-1 transition-colors ${
+                                                    snapshot.isDraggingOver
+                                                        ? "bg-[#FEF3C7]/60 ring-1 ring-[#B45309]/40"
+                                                        : ""
+                                                }`}
                                             >
-                                                {columnTasks.map((task, index) => renderTaskCard(task, index, false))}
+                                                {columnTasks.map((task, index) =>
+                                                    renderTaskCard(
+                                                        task,
+                                                        index,
+                                                        false
+                                                    )
+                                                )}
                                                 {provided.placeholder}
 
-                                                {columnTasks.length === 0 && !snapshot.isDraggingOver && (
-                                                    <div className="h-20 sm:h-24 flex items-center justify-center text-[11px] text-slate-600 border border-dashed border-slate-800 rounded-lg">
-                                                        No tasks
-                                                    </div>
-                                                )}
+                                                {columnTasks.length === 0 &&
+                                                    !snapshot.isDraggingOver && (
+                                                        <div className="flex h-20 items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#FFFFFF]/60 text-[11px] text-[#6B7280] sm:h-24">
+                                                            No tasks
+                                                        </div>
+                                                    )}
                                             </div>
                                         )}
                                     </Droppable>
@@ -288,10 +390,16 @@ export default function KanbanBoard({
                 </div>
 
                 {/* 2. Bottom Backlog Section */}
-                <div className="w-full bg-[#0b1329]/60 border border-slate-800/80 rounded-xl p-3 sm:p-4">
-                    <div className={`p-2.5 border rounded-lg mb-3 sm:mb-4 flex justify-between items-center ${BACKLOG_COLUMN.color}`}>
-                        <span className="font-bold text-xs uppercase tracking-wider">{BACKLOG_COLUMN.label}</span>
-                        <span className="px-2 py-0.5 text-[10px] font-bold bg-black/40 rounded-full">
+                <div className="w-full rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-3 sm:p-4">
+                    <div
+                        className={`mb-3 flex items-center justify-between rounded-xl border px-3 py-2.5 sm:mb-4 ${BACKLOG_COLUMN.headerClass}`}
+                    >
+                        <span className="text-xs font-bold uppercase tracking-wider">
+                            {BACKLOG_COLUMN.label}
+                        </span>
+                        <span
+                            className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${BACKLOG_COLUMN.countClass}`}
+                        >
                             {backlogTasks.length}
                         </span>
                     </div>
@@ -301,15 +409,20 @@ export default function KanbanBoard({
                             <div
                                 ref={provided.innerRef}
                                 {...provided.droppableProps}
-                                className={`rounded-lg transition-colors ${snapshot.isDraggingOver ? "bg-slate-800/30 p-2" : ""
-                                    }`}
+                                className={`rounded-xl transition-colors ${
+                                    snapshot.isDraggingOver
+                                        ? "bg-[#FEF2F2] p-2 ring-1 ring-[#991B1B]/30"
+                                        : ""
+                                }`}
                             >
                                 {backlogTasks.length > 0 ? (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                        {backlogTasks.map((task, index) => renderTaskCard(task, index, true))}
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                                        {backlogTasks.map((task, index) =>
+                                            renderTaskCard(task, index, true)
+                                        )}
                                     </div>
                                 ) : (
-                                    <div className="h-16 sm:h-20 flex items-center justify-center text-[11px] text-slate-600 border border-dashed border-slate-800 rounded-lg">
+                                    <div className="flex h-16 items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#FFFFFF]/60 text-[11px] text-[#6B7280] sm:h-20">
                                         No overdue backlog tasks
                                     </div>
                                 )}
@@ -328,7 +441,9 @@ export default function KanbanBoard({
                     }}
                     task={selectedTaskForDetail}
                     isSupervisor={isSupervisor}
-                    onStatusChange={(task, newStatus) => initiateStatusChange(task, newStatus)}
+                    onStatusChange={(task, newStatus) =>
+                        initiateStatusChange(task, newStatus)
+                    }
                 />
 
                 {/* Submit Proof Modal */}
@@ -342,16 +457,27 @@ export default function KanbanBoard({
 
             {/* Permission Restriction Modal */}
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                    <div className="bg-[#0b1329] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl max-w-xs sm:max-w-sm w-full text-center">
-                        <div className="mx-auto flex items-center justify-center h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 mb-3 sm:mb-4 text-lg">
+                <div
+                    onClick={() => setIsModalOpen(false)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-w-xs rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-5 text-center text-[#111827] sm:max-w-sm sm:p-6"
+                    >
+                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#B45309]/30 bg-[#FEF3C7] text-lg text-[#92400E] sm:mb-4 sm:h-12 sm:w-12">
                             ⚠️
                         </div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-100 mb-2">Access Restricted</h3>
-                        <p className="text-xs text-slate-400 mb-5">{modalMessage}</p>
+                        <h3 className="mb-2 text-sm font-bold text-[#111827] sm:text-base">
+                            Access Restricted
+                        </h3>
+                        <p className="mb-5 text-xs text-[#4B5563]">
+                            {modalMessage}
+                        </p>
                         <button
+                            type="button"
                             onClick={() => setIsModalOpen(false)}
-                            className="w-full py-2 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl transition"
+                            className="w-full rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                         >
                             Understood
                         </button>
@@ -361,30 +487,45 @@ export default function KanbanBoard({
 
             {/* Delete Confirmation Modal */}
             {deleteModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                    <div className="bg-[#0b1329] border border-rose-900/40 rounded-2xl p-5 sm:p-6 shadow-2xl max-w-xs sm:max-w-sm w-full text-center">
-                        <div className="mx-auto flex items-center justify-center h-10 w-10 sm:h-12 sm:w-12 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500 mb-3 sm:mb-4 text-lg sm:text-xl">
+                <div
+                    onClick={() => {
+                        if (isDeleting) return;
+                        setDeleteModalOpen(false);
+                        setTaskToDeleteId(null);
+                    }}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-w-xs rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-5 text-center text-[#111827] sm:max-w-sm sm:p-6"
+                    >
+                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[#991B1B]/30 bg-[#FEF2F2] text-lg text-[#991B1B] sm:mb-4 sm:h-12 sm:w-12 sm:text-xl">
                             🗑️
                         </div>
-                        <h3 className="text-sm sm:text-base font-bold text-slate-100 mb-2">Delete Task?</h3>
-                        <p className="text-xs text-slate-400 mb-5">
-                            Are you sure you want to delete this task? This action cannot be undone.
+                        <h3 className="mb-2 text-sm font-bold text-[#111827] sm:text-base">
+                            Delete Task?
+                        </h3>
+                        <p className="mb-5 text-xs text-[#4B5563]">
+                            Are you sure you want to delete this task? This
+                            action cannot be undone.
                         </p>
                         <div className="flex gap-2.5 sm:gap-3">
                             <button
+                                type="button"
                                 disabled={isDeleting}
                                 onClick={() => {
                                     setDeleteModalOpen(false);
                                     setTaskToDeleteId(null);
                                 }}
-                                className="flex-1 py-2 px-3 sm:px-4 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition disabled:opacity-50"
+                                className="flex-1 rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4] disabled:opacity-50 sm:px-4"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 disabled={isDeleting}
                                 onClick={confirmDelete}
-                                className="flex-1 py-2 px-3 sm:px-4 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl transition shadow-lg shadow-rose-600/20 disabled:opacity-50"
+                                className="flex-1 rounded-xl bg-[#991B1B] px-3 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#7F1D1D] disabled:opacity-50 sm:px-4"
                             >
                                 {isDeleting ? "Deleting..." : "Yes, Delete"}
                             </button>

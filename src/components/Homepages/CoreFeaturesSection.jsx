@@ -1,133 +1,153 @@
-'use client'
+'use client';
 
-import { motion } from "framer-motion";
-import Link from "next/link";
+import { motion } from 'framer-motion';
+import Link from 'next/link';
 import {
     FolderGit2,
     Code2,
     BookOpen,
     CheckSquare,
     ArrowRight,
-    Sparkles
-} from "lucide-react";
-import { useSession } from "@/lib/auth-client";
+    Sparkles,
+} from 'lucide-react';
+import { useSession } from '@/lib/auth-client';
 
 export default function CoreFeaturesSection() {
-    const { data: session, status } = useSession();
+    const { data: session } = useSession();
 
-    const userRole = session?.user?.role || "student";
-    const isFaculty = userRole === "faculty";
+    const userRole = (session?.user?.role || 'student').toLowerCase();
+    const isFaculty = userRole === 'faculty';
 
     const features = [
         {
             icon: FolderGit2,
-            title: "Project Pitching & Collaboration",
-            description: "Submit your final-year project proposals, track milestones, and connect directly with faculty supervisors.",
-            topBadge: "WORKFLOW ENGINE",
-            pills: ["Pitch Submission", "Supervisor Match", "Milestone Tracking"],
-            link: "/pitches",
-            accentColor: "from-indigo-600/30 to-indigo-900/10 border-indigo-500/30 text-indigo-400"
+            title: 'Project Pitching & Collaboration',
+            description:
+                'Submit your final-year project proposals, track milestones, and connect directly with faculty supervisors.',
+            topBadge: 'WORKFLOW ENGINE',
+            pills: ['Pitch Submission', 'Supervisor Match', 'Milestone Tracking'],
+            link: '/pitches',
+            cardSurface: 'bg-[#F5F7FA]',
+            footerSurface: 'bg-[#B45309] hover:bg-[#92400E] text-white border-[#92400E]',
+            iconBox: 'bg-[#FEF3C7] text-[#92400E] border-[#E2E6EC]',
+            badgeStyle: 'bg-[#FEF3C7] text-[#92400E] border-[#E2E6EC]',
+            dotColor: 'bg-[#B45309]',
         },
         {
             icon: Code2,
-            title: "Interactive Code Sandbox",
-            description: "Run code inside isolated browser web workers, test algorithms live, and debug syntax in real time.",
-            topBadge: "PLAYGROUND IDE",
-            pills: ["Isolated Web Worker", "Live Console", "Multi-Language"],
-            link: "/sandbox",
-            accentColor: "from-cyan-600/30 to-cyan-900/10 border-cyan-500/30 text-cyan-400"
+            title: 'Interactive Code Sandbox',
+            description:
+                'Run code inside isolated browser web workers, test algorithms live, and debug syntax in real time.',
+            topBadge: 'PLAYGROUND IDE',
+            pills: ['Isolated Web Worker', 'Live Console', 'Multi-Language'],
+            link: '/sandbox',
+            cardSurface: 'bg-[#ECEFF4]',
+            footerSurface: 'bg-[#374151] hover:bg-[#1F2937] text-white border-[#1F2937]',
+            iconBox: 'bg-[#FFFFFF] text-[#111827] border-[#D1D5DB]',
+            badgeStyle: 'bg-[#FFFFFF] text-[#374151] border-[#D1D5DB]',
+            dotColor: 'bg-[#4B5563]',
         },
         {
             icon: BookOpen,
-            title: "Curriculum & Shared Resources",
-            description: "Access curated semester syllabi, lecture notes, technical documentation, and essential materials easily.",
-            topBadge: "KNOWLEDGE BASE",
-            pills: ["Semester Syllabus", "Faculty Notes", "Cloud Docs"],
-            link: "/resources",
-            accentColor: "from-emerald-600/30 to-emerald-900/10 border-emerald-500/30 text-emerald-400"
+            title: 'Curriculum & Shared Resources',
+            description:
+                'Access curated semester syllabi, lecture notes, technical documentation, and essential materials easily.',
+            topBadge: 'KNOWLEDGE BASE',
+            pills: ['Semester Syllabus', 'Faculty Notes', 'Cloud Docs'],
+            link: '/resources',
+            cardSurface: 'bg-[#FAF8F5]',
+            footerSurface: 'bg-[#78350F] hover:bg-[#451A03] text-white border-[#451A03]',
+            iconBox: 'bg-[#FFFFFF] text-[#78350F] border-[#E2E6EC]',
+            badgeStyle: 'bg-[#FFFFFF] text-[#57534E] border-[#E2E6EC]',
+            dotColor: 'bg-[#92400E]',
         },
         {
             icon: CheckSquare,
-            title: isFaculty ? "Supervision & Proposal Review" : "Supervision & Milestone Tracking",
+            title: isFaculty
+                ? 'Supervision & Proposal Review'
+                : 'Supervision & Milestone Tracking',
             description: isFaculty
-                ? "Streamlined dashboard for faculty members to review, approve, and track student project requests efficiently."
-                : "Track your assigned supervisor feedback, review project evaluations, and monitor approval progress.",
-            topBadge: isFaculty ? "FACULTY PORTAL" : "STUDENT TRACKER",
+                ? 'Streamlined dashboard for faculty members to review, approve, and track student project requests efficiently.'
+                : 'Track your assigned supervisor feedback, review project evaluations, and monitor approval progress.',
+            topBadge: isFaculty ? 'FACULTY PORTAL' : 'STUDENT TRACKER',
             pills: isFaculty
-                ? ["Proposal Approval", "Request Queue", "Direct Feedback"]
-                : ["Supervisor Status", "Evaluation Feedback", "Milestone Progress"],
-            link: isFaculty ? "/dashboard/faculty/faculty-pitch-request" : "/dashboard/student/my-pitches",
-            accentColor: "from-rose-600/30 to-rose-900/10 border-rose-500/30 text-rose-400"
-        }
+                ? ['Proposal Approval', 'Request Queue', 'Direct Feedback']
+                : ['Supervisor Status', 'Evaluation Feedback', 'Milestone Progress'],
+            link: isFaculty
+                ? '/dashboard/faculty/faculty-pitch-request'
+                : '/dashboard/student/my-pitches',
+            cardSurface: 'bg-[#FEF2F2]',
+            footerSurface: 'bg-[#991B1B] hover:bg-[#7F1D1D] text-white border-[#7F1D1D]',
+            iconBox: 'bg-[#FFFFFF] text-[#991B1B] border-[#E2E6EC]',
+            badgeStyle: 'bg-[#FFFFFF] text-[#991B1B] border-[#E2E6EC]',
+            dotColor: 'bg-[#B91C1C]',
+        },
     ];
 
     return (
-        <section className="relative py-28 bg-slate-950 text-slate-100 overflow-hidden border-t border-slate-900">
-            {/* Ambient Background Glows */}
-            <div className="absolute top-1/3 left-1/4 w-[500px] h-[300px] bg-indigo-600/10 blur-[150px] pointer-events-none rounded-full" />
-            <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[250px] bg-cyan-600/10 blur-[150px] pointer-events-none rounded-full" />
-
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-
+        <section className="py-20 lg:py-24 bg-[var(--bg-section)] text-[var(--text-primary)] border-t border-[var(--border-subtle)]">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Section Header */}
-                <div className="text-center max-w-3xl mx-auto mb-20">
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-4">
-                        <Sparkles className="w-3.5 h-3.5" />
+                <div className="text-center max-w-3xl mx-auto mb-14">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)] text-xs font-semibold uppercase tracking-wider mb-4">
+                        <Sparkles className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
                         <span>Platform Modules</span>
                     </div>
-                    <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[var(--text-primary)] mb-3.5">
                         Engineered for Modern Academics
                     </h2>
-                    <p className="text-slate-400 text-sm sm:text-base">
+                    <p className="text-[var(--text-secondary)] text-sm sm:text-base leading-relaxed">
                         Explore the core pillars designed to streamline collaboration between students, faculty, and administrators.
                     </p>
                 </div>
 
                 {/* Features Grid */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {features.map((feature, index) => {
                         const IconComponent = feature.icon;
                         return (
                             <motion.div
-                                key={index}
-                                initial={{ opacity: 0, y: 20 }}
+                                key={feature.link}
+                                initial={{ opacity: 0, y: 14 }}
                                 whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
-                                transition={{ duration: 0.5, delay: index * 0.1 }}
+                                viewport={{ once: true, amount: 0.2 }}
+                                transition={{ duration: 0.35, delay: index * 0.06 }}
                             >
-                                <div className="group relative bg-[#101728]/80 backdrop-blur-xl border border-slate-800/80 rounded-3xl overflow-hidden flex flex-col justify-between transition-all duration-300 hover:border-slate-700 hover:shadow-2xl hover:shadow-indigo-950/40">
-
+                                <div
+                                    className={`h-full ${feature.cardSurface} border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-2xl overflow-hidden flex flex-col justify-between transition-colors`}
+                                >
                                     {/* Card Inner Content Area */}
-                                    <div className="p-8 sm:p-10">
-
+                                    <div className="p-7 sm:p-8">
                                         {/* Top Row: Main Icon & Top-Right Badge */}
-                                        <div className="flex items-center justify-between mb-8">
-                                            <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 text-indigo-400 shadow-inner group-hover:scale-105 transition-transform">
-                                                <IconComponent className="w-6 h-6" />
+                                        <div className="flex items-center justify-between gap-3 mb-6">
+                                            <div className={`p-3 rounded-xl border ${feature.iconBox}`}>
+                                                <IconComponent className="w-5 h-5" />
                                             </div>
 
-                                            <span className="px-3.5 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 text-[10px] font-bold tracking-wider text-slate-300 uppercase">
+                                            <span
+                                                className={`px-3 py-1 rounded-md text-[11px] font-semibold tracking-wider uppercase border ${feature.badgeStyle}`}
+                                            >
                                                 {feature.topBadge}
                                             </span>
                                         </div>
 
                                         {/* Title & Description */}
-                                        <h3 className="text-xl sm:text-2xl font-bold text-white mb-3 tracking-tight">
+                                        <h3 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] mb-2.5 tracking-tight">
                                             {feature.title}
                                         </h3>
 
-                                        <p className="text-slate-400 text-sm sm:text-base leading-relaxed mb-8">
+                                        <p className="text-[var(--text-secondary)] text-sm sm:text-base leading-relaxed mb-6">
                                             {feature.description}
                                         </p>
 
                                         {/* Feature Pills / Tags */}
                                         <div className="flex flex-wrap gap-2">
-                                            {feature.pills.map((pill, idx) => (
+                                            {feature.pills.map((pill) => (
                                                 <span
-                                                    key={idx}
-                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/60 border border-slate-800/80 text-xs font-medium text-slate-300"
+                                                    key={pill}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFFFF] border border-[var(--border-subtle)] text-xs font-medium text-[var(--badge-text)]"
                                                 >
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${feature.dotColor}`} />
                                                     {pill}
                                                 </span>
                                             ))}
@@ -137,23 +157,21 @@ export default function CoreFeaturesSection() {
                                     {/* Bottom Action Footer Bar */}
                                     <Link
                                         href={feature.link}
-                                        className={`relative px-8 py-5 bg-gradient-to-r ${feature.accentColor} border-t flex items-center justify-between group-hover:bg-slate-900/40 transition-colors`}
+                                        className={`px-7 sm:px-8 py-4 border-t flex items-center justify-between transition-colors group ${feature.footerSurface}`}
                                     >
-                                        <span className="font-semibold text-sm text-white tracking-wide">
+                                        <span className="font-semibold text-sm tracking-wide">
                                             Explore module
                                         </span>
 
-                                        <div className="w-9 h-9 rounded-xl bg-slate-900/90 border border-slate-700/60 flex items-center justify-center text-white group-hover:bg-indigo-600 group-hover:border-indigo-500 transition-all">
-                                            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                                        </div>
+                                        <span className="w-8 h-8 rounded-lg bg-black/15 border border-white/25 flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5">
+                                            <ArrowRight className="w-4 h-4" />
+                                        </span>
                                     </Link>
-
                                 </div>
                             </motion.div>
                         );
                     })}
                 </div>
-
             </div>
         </section>
     );

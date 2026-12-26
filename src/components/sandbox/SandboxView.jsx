@@ -5,10 +5,10 @@ import JSZip from "jszip";
 import { Download, Play, FolderTree, X } from "lucide-react";
 import { initialFiles } from "@/lib/constants/initialFiles";
 import FileTree from "./FileTree";
-import dynamic from 'next/dynamic';
-const CodeEditor = dynamic(() => import('./Editor'), {
-    loading: () => <div className="animate-pulse h-full bg-slate-900/40" />,
-    ssr: false
+import dynamic from "next/dynamic";
+const CodeEditor = dynamic(() => import("./Editor"), {
+    loading: () => <div className="h-full animate-pulse bg-[#F5F7FA]" />,
+    ssr: false,
 });
 import ConsoleOutput from "./Console";
 import TabBar from "./TabBar";
@@ -41,23 +41,21 @@ export default function SandboxView() {
     const activeFile = files[activeFileId];
 
     const router = useRouter();
-
     const session = useSession();
-    // console.log(session);
     const user = session?.data?.user;
-    // console.log(user);
 
     const handleToggleSelect = (fileId) => {
         setSelectedFileIds((prev) =>
-            prev.includes(fileId) ? prev.filter((id) => id !== fileId) : [...prev, fileId]
+            prev.includes(fileId)
+                ? prev.filter((id) => id !== fileId)
+                : [...prev, fileId]
         );
     };
 
     const handleDownloadSelected = async () => {
-
-        if(!user){
-            router.push('/auth/login');
-            return
+        if (!user) {
+            router.push("/auth/login");
+            return;
         }
 
         if (selectedFileIds.length === 0) return;
@@ -66,7 +64,9 @@ export default function SandboxView() {
             const file = files[selectedFileIds[0]];
             if (!file) return;
 
-            const blob = new Blob([file.content], { type: "text/plain;charset=utf-8" });
+            const blob = new Blob([file.content], {
+                type: "text/plain;charset=utf-8",
+            });
             const url = URL.createObjectURL(blob);
             const link = document.createElement("a");
             link.href = url;
@@ -98,24 +98,24 @@ export default function SandboxView() {
     };
 
     const getLanguageFromExtension = (fileName) => {
-        const ext = fileName?.split('.').pop().toLowerCase();
+        const ext = fileName?.split(".").pop().toLowerCase();
         switch (ext) {
-            case 'cpp':
-            case 'cc':
-            case 'cxx':
-                return { lang: 'c++', monacoLang: 'cpp' };
-            case 'c':
-                return { lang: 'c', monacoLang: 'c' };
-            case 'java':
-                return { lang: 'java', monacoLang: 'java' };
-            case 'py':
-                return { lang: 'python', monacoLang: 'python' };
-            case 'js':
-                return { lang: 'javascript', monacoLang: 'javascript' };
-            case 'ts':
-                return { lang: 'typescript', monacoLang: 'typescript' };
+            case "cpp":
+            case "cc":
+            case "cxx":
+                return { lang: "c++", monacoLang: "cpp" };
+            case "c":
+                return { lang: "c", monacoLang: "c" };
+            case "java":
+                return { lang: "java", monacoLang: "java" };
+            case "py":
+                return { lang: "python", monacoLang: "python" };
+            case "js":
+                return { lang: "javascript", monacoLang: "javascript" };
+            case "ts":
+                return { lang: "typescript", monacoLang: "typescript" };
             default:
-                return { lang: 'javascript', monacoLang: 'javascript' };
+                return { lang: "javascript", monacoLang: "javascript" };
         }
     };
 
@@ -234,7 +234,8 @@ export default function SandboxView() {
             if (data.run) {
                 if (data.run.stderr) setError(data.run.stderr);
                 if (data.run.stdout) setOutput(data.run.stdout);
-                else if (!data.run.stderr) setOutput("Program executed successfully with no output.");
+                else if (!data.run.stderr)
+                    setOutput("Program executed successfully with no output.");
             } else if (data.message || data.error) {
                 setError(data.message || data.error);
             } else {
@@ -248,24 +249,29 @@ export default function SandboxView() {
     };
 
     return (
-        <div className="flex flex-col h-screen w-full bg-[#0b1329] text-slate-100 relative overflow-hidden">
+        <div className="relative flex h-screen w-full flex-col overflow-hidden bg-[#FFFFFF] text-[#111827]">
             {/* Top Bar */}
-            <div className="flex justify-between items-center bg-[#060b19] px-3 md:px-6 py-2.5 border-b border-slate-800 gap-2 shrink-0 z-20">
+            <header className="z-20 flex shrink-0 items-center justify-between gap-2 border-b border-[#E2E6EC] bg-[#F5F7FA] px-3 py-2.5 md:px-6">
                 <div className="flex items-center gap-2 md:gap-3">
                     <button
+                        type="button"
                         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-                        className="md:hidden p-1.5 text-slate-400 hover:text-slate-100 bg-slate-800/60 rounded-lg transition-colors"
+                        className="rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] p-1.5 text-[#4B5563] transition-colors hover:bg-[#ECEFF4] hover:text-[#111827] md:hidden"
                         title="Toggle Files"
                     >
-                        {isSidebarOpen ? <X className="w-4 h-4" /> : <FolderTree className="w-4 h-4" />}
+                        {isSidebarOpen ? (
+                            <X className="h-4 w-4" />
+                        ) : (
+                            <FolderTree className="h-4 w-4" />
+                        )}
                     </button>
 
-                    <h1 className="text-xs md:text-sm font-bold text-slate-200 truncate max-w-[140px] sm:max-w-none">
+                    <h1 className="max-w-[140px] truncate text-xs font-bold text-[#111827] sm:max-w-none md:text-sm">
                         IDE Sandbox
                     </h1>
 
                     {activeFile && (
-                        <span className="text-[9px] md:text-[10px] px-1.5 md:px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/50 uppercase font-semibold">
+                        <span className="rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
                             {getLanguageFromExtension(activeFile.name).lang}
                         </span>
                     )}
@@ -273,47 +279,57 @@ export default function SandboxView() {
 
                 <div className="flex items-center gap-2">
                     <button
+                        type="button"
                         onClick={handleDownloadSelected}
                         disabled={selectedFileIds.length === 0}
                         title="Download Selected Files"
-                        className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800/60 disabled:text-slate-600 text-white text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5"
+                        className="flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4] disabled:cursor-not-allowed disabled:bg-[#F5F7FA] disabled:text-[#9CA3AF]"
                     >
-                        <Download className="w-3.5 h-3.5" />
+                        <Download className="h-3.5 w-3.5" />
                         <span className="hidden sm:inline">Download</span>
-                        <span>({selectedFileIds.length})</span>
+                        <span className="tabular-nums">
+                            ({selectedFileIds.length})
+                        </span>
                     </button>
 
                     <button
+                        type="button"
                         onClick={handleRunCode}
                         disabled={isRunning}
-                        className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-lg shadow-emerald-600/20 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-lg bg-[#B45309] px-4 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                     >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span className="hidden sm:inline">{isRunning ? "Running..." : "Run Code"}</span>
-                        <span className="sm:hidden">{isRunning ? "..." : "Run"}</span>
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                        <span className="hidden sm:inline">
+                            {isRunning ? "Running..." : "Run Code"}
+                        </span>
+                        <span className="sm:hidden">
+                            {isRunning ? "..." : "Run"}
+                        </span>
                     </button>
                 </div>
-            </div>
+            </header>
 
             {/* Main Workspace Container */}
-            <div className="flex flex-1 w-full overflow-hidden relative">
+            <div className="relative flex w-full flex-1 overflow-hidden">
                 {/* Mobile Backdrop */}
                 {isSidebarOpen && (
                     <div
                         onClick={() => setIsSidebarOpen(false)}
-                        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+                        className="fixed inset-0 z-30 bg-[#111827]/40 md:hidden"
                     />
                 )}
 
                 {/* File Explorer Sidebar */}
                 <aside
                     className={`
-            fixed md:static z-40 md:z-auto
-            top-14 bottom-0 left-0 md:top-auto md:bottom-auto md:left-auto
-            h-[calc(100vh-3.5rem)] md:h-full w-64 md:w-64 bg-[#060b19] border-r border-slate-800
-            transform transition-transform duration-200 ease-in-out shrink-0
-            ${isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
-        `}
+                        fixed bottom-0 left-0 top-12 z-40 h-[calc(100vh-3rem)] w-64 shrink-0 border-r border-[#E2E6EC] bg-[#F5F7FA]
+                        transform transition-transform duration-200 ease-in-out
+                        md:static md:bottom-auto md:left-auto md:top-auto md:z-auto md:h-full md:w-64
+                        ${isSidebarOpen
+                            ? "translate-x-0"
+                            : "-translate-x-full md:translate-x-0"
+                        }
+                    `}
                 >
                     <FileTree
                         files={files}
@@ -327,7 +343,7 @@ export default function SandboxView() {
                 </aside>
 
                 {/* Main Editor View */}
-                <main className="flex-1 flex flex-col min-w-0 h-full bg-[#0b1329] overflow-hidden">
+                <main className="flex h-full min-w-0 flex-1 flex-col overflow-hidden bg-[#FFFFFF]">
                     <TabBar
                         files={files}
                         openFileIds={openFileIds}
@@ -336,25 +352,32 @@ export default function SandboxView() {
                         onCloseTab={handleCloseTab}
                     />
 
-                    <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+                    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                         {/* Editor Workspace */}
-                        <div className="flex-1 min-h-0 relative overflow-hidden">
+                        <div className="relative min-h-0 flex-1 overflow-hidden">
                             {activeFile ? (
                                 <CodeEditor
                                     code={activeFile.content}
                                     setCode={handleCodeChange}
-                                    language={getLanguageFromExtension(activeFile.name).monacoLang}
+                                    language={
+                                        getLanguageFromExtension(activeFile.name)
+                                            .monacoLang
+                                    }
                                 />
                             ) : (
-                                <div className="flex items-center justify-center h-full text-slate-500 text-xs">
+                                <div className="flex h-full items-center justify-center bg-[#FFFFFF] text-xs text-[#6B7280]">
                                     No file selected
                                 </div>
                             )}
                         </div>
 
                         {/* Console Panel */}
-                        <div className="h-44 md:h-52 shrink-0 border-t border-slate-800 overflow-hidden">
-                            <ConsoleOutput output={output} isRunning={isRunning} error={error} />
+                        <div className="h-44 shrink-0 overflow-hidden border-t border-[#E2E6EC] bg-[#F5F7FA] md:h-52">
+                            <ConsoleOutput
+                                output={output}
+                                isRunning={isRunning}
+                                error={error}
+                            />
                         </div>
                     </div>
                 </main>

@@ -2,12 +2,29 @@
 
 import React, { useState, useEffect, useCallback, Suspense } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Search, Filter, Users, ArrowRight, Sparkles, Lock, Clock, CheckCircle2 } from 'lucide-react';
+import {
+    Search,
+    Filter,
+    Users,
+    ArrowRight,
+    Sparkles,
+    Lock,
+    Clock,
+    CheckCircle2,
+    X,
+} from 'lucide-react';
 import { getAllPitches } from '@/lib/api/myPitch';
 import Link from 'next/link';
 import Pagination from '@/components/common/Pagination';
 
-const CATEGORIES = ["All", "DSA", "Web Dev", "Machine Learning", "Embedded Systems", "Cyber Security"];
+const CATEGORIES = [
+    'All',
+    'DSA',
+    'Web Dev',
+    'Machine Learning',
+    'Embedded Systems',
+    'Cyber Security',
+];
 
 const PitchesContent = () => {
     const router = useRouter();
@@ -22,34 +39,41 @@ const PitchesContent = () => {
 
     const [pitches, setPitches] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState(searchFromUrl);
     const [selectedCategory, setSelectedCategory] = useState(categoryFromUrl);
 
     // Helper: Update URL Parameters
-    const updateUrlParams = useCallback((newCategory, newSearch, newPage = 1) => {
-        const params = new URLSearchParams(searchParams.toString());
+    const updateUrlParams = useCallback(
+        (newCategory, newSearch, newPage = 1) => {
+            const params = new URLSearchParams(searchParams.toString());
 
-        if (newCategory && newCategory !== 'All') {
-            params.set('category', newCategory);
-        } else {
-            params.delete('category');
-        }
+            if (newCategory && newCategory !== 'All') {
+                params.set('category', newCategory);
+            } else {
+                params.delete('category');
+            }
 
-        if (newSearch && newSearch.trim() !== '') {
-            params.set('search', newSearch.trim());
-        } else {
-            params.delete('search');
-        }
+            if (newSearch && newSearch.trim() !== '') {
+                params.set('search', newSearch.trim());
+            } else {
+                params.delete('search');
+            }
 
-        if (newPage > 1) {
-            params.set('page', newPage.toString());
-        } else {
-            params.delete('page');
-        }
+            if (newPage > 1) {
+                params.set('page', newPage.toString());
+            } else {
+                params.delete('page');
+            }
 
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    }, [pathname, router, searchParams]);
+            const queryString = params.toString();
+            router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+                scroll: false,
+            });
+        },
+        [pathname, router, searchParams]
+    );
 
     // Live Debounce Search Input
     useEffect(() => {
@@ -64,13 +88,18 @@ const PitchesContent = () => {
 
     // Sync input states when URL changes directly (e.g. Back/Forward navigation)
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setSelectedCategory(categoryFromUrl);
-        setSearch(searchFromUrl);
+        const frame = requestAnimationFrame(() => {
+            setSelectedCategory(categoryFromUrl);
+            setSearch(searchFromUrl);
+        });
+
+        return () => cancelAnimationFrame(frame);
     }, [categoryFromUrl, searchFromUrl]);
 
     // Fetch API Data
     useEffect(() => {
+        let active = true;
+
         const fetchPitches = async () => {
             setLoading(true);
             try {
@@ -78,26 +107,39 @@ const PitchesContent = () => {
                     category: categoryFromUrl,
                     search: searchFromUrl,
                     page: pageFromUrl,
-                    limit: limit
+                    limit,
                 });
 
+                if (!active) return;
+
                 if (res?.success) {
-                    setPitches(res.data || []);
-                    setTotalPages(res.totalPages || Math.ceil((res.total || res.data?.length || 0) / limit) || 1);
+                    const list = res.data || [];
+                    const total = res.total ?? list.length;
+                    setPitches(list);
+                    setTotalCount(total);
+                    setTotalPages(
+                        res.totalPages || Math.ceil(total / limit) || 1
+                    );
                 } else {
                     setPitches([]);
+                    setTotalCount(0);
                     setTotalPages(1);
                 }
             } catch (err) {
-                console.error("Failed to fetch pitches:", err);
+                if (!active) return;
+                console.error('Failed to fetch pitches:', err);
                 setPitches([]);
+                setTotalCount(0);
                 setTotalPages(1);
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
 
         fetchPitches();
+        return () => {
+            active = false;
+        };
     }, [categoryFromUrl, searchFromUrl, pageFromUrl]);
 
     // Page Handler
@@ -111,147 +153,278 @@ const PitchesContent = () => {
         updateUrlParams(cat, search, 1);
     };
 
+    const handleResetFilters = () => {
+        setSearch('');
+        setSelectedCategory('All');
+        router.replace(pathname, { scroll: false });
+    };
+
     const renderStatusBadge = (pitch) => {
         const isLocked = pitch.isFinalized;
-        const isExpired = pitch.expiresAt && new Date(pitch.expiresAt) < new Date();
+        const isExpired =
+            pitch.expiresAt && new Date(pitch.expiresAt) < new Date();
 
         if (isLocked) {
             return (
-                <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                    <Lock className="w-3 h-3" /> Locked
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E6EC] bg-[#FAF8F5] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#78350F]">
+                    <Lock className="h-3 w-3" /> Locked
                 </span>
             );
         }
 
         if (isExpired) {
             return (
-                <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                    <Clock className="w-3 h-3" /> Expired
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E6EC] bg-[#FEF2F2] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#991B1B]">
+                    <Clock className="h-3 w-3" /> Expired
                 </span>
             );
         }
 
         return (
-            <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <CheckCircle2 className="w-3 h-3" /> Active
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
+                <CheckCircle2 className="h-3 w-3 text-[#B45309]" /> Active
             </span>
         );
     };
 
-    return (
-        <div className="min-h-screen bg-slate-950 text-slate-100 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto">
+    const hasActiveFilters =
+        selectedCategory !== 'All' || searchFromUrl.trim() !== '';
 
+    return (
+        <div className="min-h-screen bg-[#FFFFFF] px-4 py-12 text-[#111827] sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl">
                 {/* Header */}
-                <div className="text-center max-w-3xl mx-auto mb-12">
-                    <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold uppercase tracking-wider mb-4">
-                        <Sparkles className="w-3.5 h-3.5" /> Innovation Hub
+                <div className="mx-auto mb-10 max-w-3xl text-center">
+                    <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E2E6EC] bg-[#FEF3C7] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#92400E]">
+                        <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
+                        Innovation Hub
                     </span>
-                    <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-4">
-                        Explore Innovative <span className="text-indigo-500">Pitches</span>
+                    <h1 className="mb-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl lg:text-5xl">
+                        Explore Innovative{' '}
+                        <span className="text-[#B45309]">Pitches</span>
                     </h1>
-                    <p className="text-slate-400 text-base sm:text-lg">
-                        Discover academic projects, collaborate with peers, or find teams looking for your skills.
+                    <p className="text-sm leading-relaxed text-[#4B5563] sm:text-base">
+                        Discover academic projects, collaborate with peers, or
+                        find teams looking for your skills.
                     </p>
                 </div>
 
-                {/* Filter & Search */}
-                <div className="bg-slate-900/80 border border-slate-800 backdrop-blur-md rounded-2xl p-4 mb-10 shadow-xl">
-                    <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
-                        <form onSubmit={(e) => e.preventDefault()} className="relative w-full md:w-96">
+                {/* Filter & Search Bar */}
+                <div className="mb-8 rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] p-4 sm:p-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                        <form
+                            onSubmit={(e) => e.preventDefault()}
+                            className="relative w-full lg:w-96"
+                        >
+                            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B5563]" />
                             <input
                                 type="text"
                                 placeholder="Search by title, skill or topic..."
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
-                                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-colors"
+                                className="w-full rounded-lg border border-[#D1D5DB] bg-[#FFFFFF] py-2.5 pl-10 pr-9 text-sm text-[#111827] placeholder-[#6B7280] transition-colors focus:border-[#B45309] focus:outline-none"
                             />
-                            <Search className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
+                            {search && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearch('')}
+                                    aria-label="Clear search"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#4B5563] hover:bg-[#ECEFF4] hover:text-[#111827]"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            )}
                         </form>
 
-                        <div className="flex flex-wrap gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
-                            {CATEGORIES.map((cat) => (
-                                <button
-                                    key={cat}
-                                    onClick={() => handleCategorySelect(cat)}
-                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${selectedCategory === cat
-                                        ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
-                                        : 'bg-slate-800/80 text-slate-400 hover:bg-slate-800 hover:text-slate-200'
-                                        }`}
-                                >
-                                    {cat}
-                                </button>
-                            ))}
+                        <div className="flex flex-wrap items-center gap-2">
+                            {CATEGORIES.map((cat) => {
+                                const isSelected = selectedCategory === cat;
+                                return (
+                                    <button
+                                        key={cat}
+                                        type="button"
+                                        onClick={() => handleCategorySelect(cat)}
+                                        className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isSelected
+                                                ? 'border-[#B45309] bg-[#B45309] text-[#FFFFFF]'
+                                                : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#374151] hover:border-[#B45309]/40 hover:bg-[#FEF3C7]/60 hover:text-[#92400E]'
+                                            }`}
+                                    >
+                                        {cat}
+                                    </button>
+                                );
+                            })}
                         </div>
+                    </div>
+
+                    {/* Active Filter Summary */}
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E6EC] pt-3 text-xs text-[#4B5563]">
+                        <span>
+                            Showing{' '}
+                            <strong className="font-semibold text-[#111827] tabular-nums">
+                                {loading ? '...' : pitches.length}
+                            </strong>{' '}
+                            of{' '}
+                            <strong className="font-semibold text-[#111827] tabular-nums">
+                                {loading ? '...' : totalCount}
+                            </strong>{' '}
+                            pitches
+                            {selectedCategory !== 'All' && (
+                                <>
+                                    {' '}
+                                    in{' '}
+                                    <span className="font-semibold text-[#92400E]">
+                                        {selectedCategory}
+                                    </span>
+                                </>
+                            )}
+                        </span>
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="font-semibold text-[#B45309] hover:text-[#92400E] hover:underline"
+                            >
+                                Reset filters
+                            </button>
+                        )}
                     </div>
                 </div>
 
                 {/* Grid Content */}
                 {loading ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {[1, 2, 3, 4, 5, 6].map((i) => (
-                            <div key={i} className="h-64 bg-slate-900/50 rounded-2xl border border-slate-800 animate-pulse p-6"></div>
+                            <div
+                                key={i}
+                                className="flex h-64 flex-col justify-between rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] p-6"
+                            >
+                                <div className="space-y-3">
+                                    <div className="flex justify-between">
+                                        <div className="h-6 w-24 rounded-md bg-[#F5F7FA]" />
+                                        <div className="h-6 w-16 rounded-md bg-[#F5F7FA]" />
+                                    </div>
+                                    <div className="h-6 w-3/4 rounded bg-[#F5F7FA]" />
+                                    <div className="h-4 w-full rounded bg-[#F5F7FA]" />
+                                    <div className="h-4 w-5/6 rounded bg-[#F5F7FA]" />
+                                </div>
+                                <div className="flex justify-between border-t border-[#E2E6EC] pt-4">
+                                    <div className="h-4 w-20 rounded bg-[#F5F7FA]" />
+                                    <div className="h-4 w-24 rounded bg-[#F5F7FA]" />
+                                </div>
+                            </div>
                         ))}
                     </div>
                 ) : pitches.length === 0 ? (
-                    <div className="text-center py-20 bg-slate-900/30 border border-slate-800/50 rounded-2xl">
-                        <Filter className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-                        <h3 className="text-lg font-semibold text-slate-300">No pitches found</h3>
-                        <p className="text-slate-500 text-sm mt-1">Try adjusting your filter or search criteria.</p>
+                    <div className="rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] py-20 text-center">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] text-[#4B5563]">
+                            <Filter className="h-6 w-6" />
+                        </div>
+                        <h3 className="text-lg font-bold text-[#111827]">
+                            No pitches found
+                        </h3>
+                        <p className="mt-1 text-sm text-[#4B5563]">
+                            Try adjusting your filter or search criteria.
+                        </p>
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
+                            >
+                                Reset All Filters
+                            </button>
+                        )}
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {pitches.map((pitch) => (
-                                <div key={pitch._id} className="group bg-slate-900/60 hover:bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-6 transition-all flex flex-col justify-between">
-                                    <div>
-                                        <div className="flex justify-between items-center mb-3">
-                                            <span className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                                                {pitch.category}
-                                            </span>
-                                            {renderStatusBadge(pitch)}
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {pitches.map((pitch) => {
+                                const isExpired =
+                                    pitch.expiresAt &&
+                                    new Date(pitch.expiresAt) < new Date();
+
+                                return (
+                                    <article
+                                        key={pitch._id}
+                                        className="group relative flex h-full flex-col justify-between overflow-hidden shadow-md rounded-2xl border-t-4 border-[#f38039] bg-[#FFFFFF] p-6 transition-colors hover:border-[#92400E]"
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute inset-x-0 top-0 h-1 transition-colors"
+                                        />
+
+                                        <div>
+                                            <div className="mb-4 flex items-center justify-between gap-2 pt-1">
+                                                <span className="inline-flex items-center rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold text-[#92400E]">
+                                                    {pitch.category}
+                                                </span>
+                                                {renderStatusBadge(pitch)}
+                                            </div>
+
+                                            <h2 className="mb-2 line-clamp-1 text-xl font-bold tracking-tight text-[#111827] transition-colors group-hover:text-[#B45309]">
+                                                {pitch.title}
+                                            </h2>
+
+                                            <p className="mb-4 line-clamp-3 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
+                                                {pitch.description}
+                                            </p>
+
+                                            {pitch.requiredSkills?.length > 0 && (
+                                                <div className="mb-6 flex flex-wrap gap-1.5">
+                                                    {pitch.requiredSkills
+                                                        .slice(0, 4)
+                                                        .map((skill, idx) => (
+                                                            <span
+                                                                key={`${pitch._id}-${skill}-${idx}`}
+                                                                className="rounded-md border border-[#E2E6EC] bg-[#F5F7FA] px-2.5 py-0.5 text-[11px] font-medium text-[#374151]"
+                                                            >
+                                                                {skill}
+                                                            </span>
+                                                        ))}
+                                                </div>
+                                            )}
                                         </div>
 
-                                        <h2 className="text-xl font-bold text-slate-100 group-hover:text-indigo-400 transition-colors line-clamp-1 mb-2">
-                                            {pitch.title}
-                                        </h2>
-                                        <p className="text-slate-400 text-xs sm:text-sm line-clamp-3 mb-4">
-                                            {pitch.description}
-                                        </p>
-                                        <div className="mb-6">
-                                            <div className="flex flex-wrap gap-1.5">
-                                                {pitch.requiredSkills?.slice(0, 4).map((skill, idx) => (
-                                                    <span key={`${pitch._id}-${skill}-${idx}`} className="bg-slate-950 border border-slate-800 text-slate-300 text-[11px] px-2 py-0.5 rounded-md">
-                                                        {skill}
-                                                    </span>
-                                                ))}
-                                            </div>
+                                        <div className="flex items-center justify-between gap-3 border-t border-[#E2E6EC] pt-4">
+                                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4B5563] tabular-nums">
+                                                <Users className="h-3.5 w-3.5 text-[#B45309]" />
+                                                {pitch.members?.length || 1}{' '}
+                                                Member(s)
+                                            </span>
+
+                                            {isExpired ? (
+                                                <button
+                                                    type="button"
+                                                    disabled
+                                                    className="inline-flex cursor-not-allowed items-center gap-1.5 text-xs font-semibold text-[#9CA3AF]"
+                                                >
+                                                    Expired
+                                                    <ArrowRight className="h-3.5 w-3.5" />
+                                                </button>
+                                            ) : (
+                                                <Link
+                                                    href={`/pitches/${pitch._id}`}
+                                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#B45309] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
+                                                >
+                                                    View Details
+                                                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                                                </Link>
+                                            )}
                                         </div>
-                                    </div>
-                                    <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
-                                        <span className="text-xs text-slate-400 flex items-center gap-1">
-                                            <Users className="w-3.5 h-3.5 text-slate-500" /> {pitch.members?.length || 1} Member(s)
-                                        </span>
-                                        {pitch.expiresAt && new Date(pitch.expiresAt) < new Date() ? (
-                                            <button disabled className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 cursor-not-allowed opacity-60">
-                                                Expired <ArrowRight className="w-3.5 h-3.5" />
-                                            </button>
-                                        ) : (
-                                            <Link href={`/pitches/${pitch._id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-400 hover:text-indigo-300">
-                                                View Details <ArrowRight className="w-3.5 h-3.5" />
-                                            </Link>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
+                                    </article>
+                                );
+                            })}
                         </div>
 
                         {/* Reusable Pagination */}
-                        <Pagination
-                            currentPage={pageFromUrl}
-                            totalPages={totalPages}
-                            onPageChange={handlePageChange}
-                        />
+                        <div className="mt-10">
+                            <Pagination
+                                currentPage={pageFromUrl}
+                                totalPages={totalPages}
+                                onPageChange={handlePageChange}
+                            />
+                        </div>
                     </>
                 )}
             </div>
@@ -261,7 +434,7 @@ const PitchesContent = () => {
 
 // Main Export Wrapped with Suspense boundary
 const PitchesPage = () => (
-    <Suspense fallback={<div className="min-h-screen bg-slate-950" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
         <PitchesContent />
     </Suspense>
 );

@@ -2,9 +2,33 @@
 
 import { useState, useMemo } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Shield, UserCheck, Mail, Calendar, Loader2, CheckCircle2, AlertCircle, X, Search } from "lucide-react";
+import {
+    Shield,
+    UserCheck,
+    Mail,
+    Calendar,
+    Loader2,
+    CheckCircle2,
+    AlertCircle,
+    X,
+    Search,
+} from "lucide-react";
 import { updateUserRole } from "@/lib/action/users";
 import Pagination from "@/components/common/Pagination";
+
+const INITIAL_CONFIRM_MODAL = {
+    isOpen: false,
+    userId: null,
+    userName: "",
+    currentRole: "",
+    newRole: "",
+};
+
+const ROLE_BADGE_STYLES = {
+    admin: "border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]",
+    faculty: "border-[#78350F]/30 bg-[#FAF8F5] text-[#78350F]",
+    student: "border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]",
+};
 
 export default function UserTableClient({ users }) {
     const router = useRouter();
@@ -20,20 +44,14 @@ export default function UserTableClient({ users }) {
     const itemsPerPage = 10;
 
     // Confirmation Modal State
-    const [confirmModal, setConfirmModal] = useState({
-        isOpen: false,
-        userId: null,
-        userName: "",
-        currentRole: "",
-        newRole: "",
-    });
+    const [confirmModal, setConfirmModal] = useState(INITIAL_CONFIRM_MODAL);
 
     const updateQueryParam = (updates) => {
         const params = new URLSearchParams(searchParams.toString());
 
         Object.entries(updates).forEach(([key, value]) => {
             if (value && value !== "all") {
-                params.set(key, value);
+                params.set(key, String(value));
             } else {
                 params.delete(key);
             }
@@ -56,13 +74,15 @@ export default function UserTableClient({ users }) {
 
     // Filter and Search Logic
     const filteredUsers = useMemo(() => {
+        const q = searchQuery.toLowerCase();
         return users.filter((user) => {
             const name = (user.name || "").toLowerCase();
             const email = (user.email || "").toLowerCase();
             const role = (user.role || "student").toLowerCase();
 
-            const matchesSearch = name.includes(searchQuery.toLowerCase()) || email.includes(searchQuery.toLowerCase());
-            const matchesRole = roleFilter === "all" || role === roleFilter.toLowerCase();
+            const matchesSearch = name.includes(q) || email.includes(q);
+            const matchesRole =
+                roleFilter === "all" || role === roleFilter.toLowerCase();
 
             return matchesSearch && matchesRole;
         });
@@ -83,20 +103,20 @@ export default function UserTableClient({ users }) {
             isOpen: true,
             userId: user?.id || user._id,
             userName: user.name || "Unnamed User",
-            currentRole: currentRole,
+            currentRole,
             newRole: newRole.toLowerCase(),
         });
     };
 
     const handleConfirmRoleChange = async () => {
         const { userId, newRole } = confirmModal;
-        setConfirmModal({ isOpen: false, userId: null, userName: "", currentRole: "", newRole: "" });
+        setConfirmModal(INITIAL_CONFIRM_MODAL);
         setUpdatingId(userId);
         setMessage(null);
 
         const res = await updateUserRole(userId, newRole);
 
-        if (res.success) {
+        if (res?.success) {
             setMessage({ type: "success", text: "Role updated successfully!" });
             router.refresh();
             setTimeout(() => setMessage(null), 3000);
@@ -104,36 +124,41 @@ export default function UserTableClient({ users }) {
         setUpdatingId(null);
     };
 
+    const controlClass =
+        "rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] text-xs text-[#111827] outline-none transition-colors focus:border-[#B45309] disabled:opacity-50";
+
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 text-[#111827]">
             {/* Success Toast */}
             {message && (
-                <div className="p-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-2xl text-xs flex items-center gap-2 animate-in fade-in">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" /> {message.text}
+                <div className="flex items-center gap-2 rounded-2xl border border-[#B45309]/30 bg-[#FEF3C7] p-4 text-xs font-semibold text-[#92400E]">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" /> {message.text}
                 </div>
             )}
 
             {/* Search and Filter Bar */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900/60 border border-slate-800 p-4 rounded-3xl backdrop-blur-xl shadow-xl">
+            <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-4 sm:flex-row sm:items-center">
                 {/* Search Input */}
                 <div className="relative w-full sm:w-80">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]" />
                     <input
                         type="text"
                         placeholder="Search by name or email..."
                         value={searchQuery}
                         onChange={handleSearchChange}
-                        className="w-full bg-slate-950 border border-slate-700/85 rounded-xl pl-10 pr-4 py-2.5 sm:py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition-all"
+                        className={`${controlClass} w-full py-2.5 pl-10 pr-4 sm:py-2 placeholder-[#9CA3AF]`}
                     />
                 </div>
 
                 {/* Role Filter Dropdown */}
-                <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
-                    <span className="text-xs text-slate-400 shrink-0">Filter Role:</span>
+                <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+                    <span className="shrink-0 text-xs font-medium text-[#4B5563]">
+                        Filter Role:
+                    </span>
                     <select
                         value={roleFilter}
                         onChange={handleRoleFilterChange}
-                        className="w-full sm:w-auto bg-slate-950 border border-slate-700/85 rounded-xl px-3 py-2.5 sm:py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer capitalize"
+                        className={`${controlClass} w-full cursor-pointer capitalize px-3 py-2.5 sm:w-auto sm:py-2`}
                     >
                         <option value="all">All Roles</option>
                         <option value="student">Student</option>
@@ -144,70 +169,110 @@ export default function UserTableClient({ users }) {
             </div>
 
             {/* Users Content Container */}
-            <div className="bg-slate-900/60 border border-slate-800 rounded-3xl overflow-hidden backdrop-blur-xl shadow-xl">
+            <div className="overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF]">
                 {paginatedUsers.length === 0 ? (
-                    <div className="text-center py-20 text-slate-400 text-xs">
+                    <div className="py-20 text-center text-xs text-[#6B7280]">
                         No users found.
                     </div>
                 ) : (
                     <>
-                        {/* Desktop Table View (Hidden on Mobile) */}
-                        <div className="hidden md:block overflow-x-auto">
-                            <table className="w-full text-left border-collapse">
+                        {/* Desktop Table View */}
+                        <div className="hidden overflow-x-auto md:block">
+                            <table className="w-full border-collapse text-left">
                                 <thead>
-                                    <tr className="border-b border-slate-800 bg-slate-950/40 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                                        <th className="py-4 px-6">User Profile</th>
-                                        <th className="py-4 px-6">Email Address</th>
-                                        <th className="py-4 px-6">Joined Date</th>
-                                        <th className="py-4 px-6">Current Role</th>
-                                        <th className="py-4 px-6 text-right">Change Role</th>
+                                    <tr className="border-b border-[#E2E6EC] bg-[#FAF8F5] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                        <th className="px-6 py-4">User Profile</th>
+                                        <th className="px-6 py-4">Email Address</th>
+                                        <th className="px-6 py-4">Joined Date</th>
+                                        <th className="px-6 py-4">Current Role</th>
+                                        <th className="px-6 py-4 text-right">
+                                            Change Role
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-800/60 text-xs text-slate-300">
+                                <tbody className="divide-y divide-[#E2E6EC] text-xs text-[#374151]">
                                     {paginatedUsers.map((user) => {
                                         const userId = user?.id || user._id;
-                                        const currentRole = (user.role || "student").toLowerCase();
+                                        const currentRole = (
+                                            user.role || "student"
+                                        ).toLowerCase();
                                         const isUpdating = updatingId === userId;
 
                                         return (
-                                            <tr key={userId} className="hover:bg-slate-800/30 transition-colors">
-                                                <td className="py-4 px-6">
+                                            <tr
+                                                key={userId}
+                                                className="transition-colors hover:bg-[#FAF8F5]"
+                                            >
+                                                <td className="px-6 py-4">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="w-9 h-9 rounded-xl bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 flex items-center justify-center font-bold uppercase shrink-0">
-                                                            {user.name ? user.name[0] : "U"}
-                                                        </div>
+                                                        {user.image ? (
+                                                            <img
+                                                                src={user.image}
+                                                                alt={
+                                                                    user.name ||
+                                                                    "User"
+                                                                }
+                                                                className="h-9 w-9 shrink-0 rounded-xl border border-[#D1D5DB] object-cover"
+                                                            />
+                                                        ) : (
+                                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] font-bold uppercase text-[#92400E]">
+                                                                {user.name
+                                                                    ? user.name[0]
+                                                                    : "U"}
+                                                            </div>
+                                                        )}
 
-
-                                                        <span className="font-semibold text-white truncate max-w-[180px]">{user.name || "Unnamed User"}</span>
+                                                        <span className="max-w-[180px] truncate font-semibold text-[#111827]">
+                                                            {user.name ||
+                                                                "Unnamed User"}
+                                                        </span>
                                                     </div>
                                                 </td>
-                                                <td className="py-4 px-6 text-slate-400">
-                                                    <span className="flex items-center gap-1.5 truncate max-w-[200px]">
-                                                        <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" /> {user.email}
+                                                <td className="px-6 py-4 text-[#4B5563]">
+                                                    <span className="flex max-w-[200px] items-center gap-1.5 truncate">
+                                                        <Mail className="h-3.5 w-3.5 shrink-0 text-[#B45309]" />{" "}
+                                                        {user.email}
                                                     </span>
                                                 </td>
-                                                <td className="py-4 px-6 text-slate-400">
+                                                <td className="px-6 py-4 text-[#4B5563]">
                                                     <span className="flex items-center gap-1.5">
-                                                        <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                                                        {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "N/A"}
+                                                        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                                                        {user.createdAt
+                                                            ? new Date(
+                                                                user.createdAt
+                                                            ).toLocaleDateString()
+                                                            : "N/A"}
                                                     </span>
                                                 </td>
-                                                <td className="py-4 px-6">
+                                                <td className="px-6 py-4">
                                                     <RoleBadge role={currentRole} />
                                                 </td>
-                                                <td className="py-4 px-6 text-right">
-                                                    <div className="inline-flex items-center gap-2 justify-end">
+                                                <td className="px-6 py-4 text-right">
+                                                    <div className="inline-flex items-center justify-end gap-2">
                                                         <select
                                                             disabled={isUpdating}
                                                             value={currentRole}
-                                                            onChange={(e) => handleSelectChange(user, e.target.value)}
-                                                            className="bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer disabled:opacity-50"
+                                                            onChange={(e) =>
+                                                                handleSelectChange(
+                                                                    user,
+                                                                    e.target.value
+                                                                )
+                                                            }
+                                                            className={`${controlClass} cursor-pointer px-3 py-1.5`}
                                                         >
-                                                            <option value="student">Student</option>
-                                                            <option value="faculty">Faculty</option>
-                                                            <option value="admin">Admin</option>
+                                                            <option value="student">
+                                                                Student
+                                                            </option>
+                                                            <option value="faculty">
+                                                                Faculty
+                                                            </option>
+                                                            <option value="admin">
+                                                                Admin
+                                                            </option>
                                                         </select>
-                                                        {isUpdating && <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />}
+                                                        {isUpdating && (
+                                                            <Loader2 className="h-4 w-4 animate-spin text-[#B45309]" />
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -217,57 +282,87 @@ export default function UserTableClient({ users }) {
                             </table>
                         </div>
 
-                        {/* Mobile Card View (Visible only on Mobile/Small screens) */}
-                        <div className="block md:hidden divide-y divide-slate-800/60">
+                        {/* Mobile Card View */}
+                        <div className="block divide-y divide-[#E2E6EC] md:hidden">
                             {paginatedUsers.map((user) => {
                                 const userId = user?.id || user._id;
-                                const currentRole = (user.role || "student").toLowerCase();
+                                const currentRole = (
+                                    user.role || "student"
+                                ).toLowerCase();
                                 const isUpdating = updatingId === userId;
 
                                 return (
-                                    <div key={userId} className="p-4 space-y-3 hover:bg-slate-800/20 transition-colors">
+                                    <div
+                                        key={userId}
+                                        className="space-y-3 p-4 transition-colors hover:bg-[#FAF8F5]"
+                                    >
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-3 overflow-hidden">
                                                 {user.image ? (
                                                     <img
                                                         src={user.image}
                                                         alt={user.name || "User"}
-                                                        className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
+                                                        className="h-10 w-10 shrink-0 rounded-xl border border-[#D1D5DB] object-cover"
                                                     />
                                                 ) : (
-                                                    <div className="w-10 h-10 rounded-xl bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 flex items-center justify-center font-bold uppercase shrink-0">
-                                                        {user.name ? user.name[0] : "U"}
+                                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] font-bold uppercase text-[#92400E]">
+                                                        {user.name
+                                                            ? user.name[0]
+                                                            : "U"}
                                                     </div>
                                                 )}
                                                 <div className="overflow-hidden">
-                                                    <h4 className="font-semibold text-white text-xs truncate">{user.name || "Unnamed User"}</h4>
-                                                    <p className="text-[11px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
-                                                        <Mail className="w-3 h-3 text-slate-500 shrink-0" /> {user.email}
+                                                    <h4 className="truncate text-xs font-semibold text-[#111827]">
+                                                        {user.name ||
+                                                            "Unnamed User"}
+                                                    </h4>
+                                                    <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-[#4B5563]">
+                                                        <Mail className="h-3 w-3 shrink-0 text-[#B45309]" />{" "}
+                                                        {user.email}
                                                     </p>
                                                 </div>
                                             </div>
                                             <RoleBadge role={currentRole} />
                                         </div>
 
-                                        <div className="flex items-center justify-between pt-1 border-t border-slate-800/40 text-[11px] text-slate-400">
+                                        <div className="flex items-center justify-between border-t border-[#E2E6EC] pt-2 text-[11px] text-[#6B7280]">
                                             <span className="flex items-center gap-1">
-                                                <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                                                {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "N/A"}
+                                                <Calendar className="h-3.5 w-3.5 text-[#6B7280]" />
+                                                {user.createdAt
+                                                    ? new Date(
+                                                        user.createdAt
+                                                    ).toLocaleDateString()
+                                                    : "N/A"}
                                             </span>
 
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[10px] text-slate-500">Role:</span>
+                                                <span className="text-[10px] font-medium text-[#6B7280]">
+                                                    Role:
+                                                </span>
                                                 <select
                                                     disabled={isUpdating}
                                                     value={currentRole}
-                                                    onChange={(e) => handleSelectChange(user, e.target.value)}
-                                                    className="bg-slate-950 border border-slate-700/80 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition-all cursor-pointer disabled:opacity-50"
+                                                    onChange={(e) =>
+                                                        handleSelectChange(
+                                                            user,
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                    className={`${controlClass} cursor-pointer rounded-lg px-2.5 py-1`}
                                                 >
-                                                    <option value="student">Student</option>
-                                                    <option value="faculty">Faculty</option>
-                                                    <option value="admin">Admin</option>
+                                                    <option value="student">
+                                                        Student
+                                                    </option>
+                                                    <option value="faculty">
+                                                        Faculty
+                                                    </option>
+                                                    <option value="admin">
+                                                        Admin
+                                                    </option>
                                                 </select>
-                                                {isUpdating && <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />}
+                                                {isUpdating && (
+                                                    <Loader2 className="h-4 w-4 animate-spin text-[#B45309]" />
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -288,40 +383,78 @@ export default function UserTableClient({ users }) {
 
             {/* Confirmation Modal */}
             {confirmModal.isOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-in fade-in">
-                    <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-6 relative">
+                <div
+                    onClick={() => setConfirmModal(INITIAL_CONFIRM_MODAL)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative w-full max-w-md space-y-6 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 text-[#111827]"
+                    >
+                        <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 top-0 h-1 bg-[#B45309]"
+                        />
+
                         <button
-                            onClick={() => setConfirmModal({ isOpen: false, userId: null, userName: "", currentRole: "", newRole: "" })}
-                            className="absolute top-5 right-5 text-slate-400 hover:text-white"
+                            type="button"
+                            onClick={() => setConfirmModal(INITIAL_CONFIRM_MODAL)}
+                            aria-label="Close modal"
+                            className="absolute right-5 top-5 rounded-lg p-1 text-[#6B7280] transition-colors hover:bg-[#FAF8F5] hover:text-[#111827]"
                         >
-                            <X className="w-5 h-5" />
+                            <X className="h-5 w-5" />
                         </button>
 
-                        <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-                                <AlertCircle className="w-6 h-6" />
+                        <div className="flex items-center gap-4 pt-1">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#B45309]/30 bg-[#FEF3C7] text-[#B45309]">
+                                <AlertCircle className="h-6 w-6" />
                             </div>
                             <div>
-                                <h3 className="text-base font-bold text-white">Confirm Role Change</h3>
-                                <p className="text-xs text-slate-400 mt-0.5">Are you sure you want to update this user&apos;s role?</p>
+                                <h3 className="text-base font-bold text-[#111827]">
+                                    Confirm Role Change
+                                </h3>
+                                <p className="mt-0.5 text-xs text-[#4B5563]">
+                                    Are you sure you want to update this user&apos;s
+                                    role?
+                                </p>
                             </div>
                         </div>
 
-                        <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 text-xs space-y-2 text-slate-300">
-                            <p className="truncate"><span className="text-slate-500">User:</span> <strong className="text-white">{confirmModal.userName}</strong></p>
-                            <p className="capitalize"><span className="text-slate-500">Change Role:</span> <span className="text-indigo-400">{confirmModal.currentRole}</span> → <span className="text-emerald-400">{confirmModal.newRole}</span></p>
+                        <div className="space-y-2 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-4 text-xs text-[#374151]">
+                            <p className="truncate">
+                                <span className="text-[#6B7280]">User:</span>{" "}
+                                <strong className="text-[#111827]">
+                                    {confirmModal.userName}
+                                </strong>
+                            </p>
+                            <p className="capitalize">
+                                <span className="text-[#6B7280]">
+                                    Change Role:
+                                </span>{" "}
+                                <span className="font-semibold text-[#4B5563]">
+                                    {confirmModal.currentRole}
+                                </span>{" "}
+                                →{" "}
+                                <span className="font-semibold text-[#92400E]">
+                                    {confirmModal.newRole}
+                                </span>
+                            </p>
                         </div>
 
-                        <div className="flex items-center gap-3 justify-end pt-2">
+                        <div className="flex items-center justify-end gap-3 pt-2">
                             <button
-                                onClick={() => setConfirmModal({ isOpen: false, userId: null, userName: "", currentRole: "", newRole: "" })}
-                                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium text-xs transition-colors"
+                                type="button"
+                                onClick={() =>
+                                    setConfirmModal(INITIAL_CONFIRM_MODAL)
+                                }
+                                className="rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-4 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4]"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={handleConfirmRoleChange}
-                                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs shadow-lg shadow-indigo-600/20 transition-colors"
+                                className="rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                             >
                                 Confirm & Update
                             </button>
@@ -334,14 +467,18 @@ export default function UserTableClient({ users }) {
 }
 
 function RoleBadge({ role }) {
+    const styleClass =
+        ROLE_BADGE_STYLES[role] || ROLE_BADGE_STYLES.student;
+
     return (
-        <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-semibold capitalize ${role === "admin"
-            ? "bg-rose-500/10 text-rose-400 border border-rose-500/20"
-            : role === "faculty"
-                ? "bg-cyan-500/10 text-cyan-400 border border-cyan-500/20"
-                : "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
-            }`}>
-            {role === "admin" ? <Shield className="w-3 h-3" /> : <UserCheck className="w-3 h-3" />}
+        <span
+            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10px] font-semibold capitalize ${styleClass}`}
+        >
+            {role === "admin" ? (
+                <Shield className="h-3 w-3" />
+            ) : (
+                <UserCheck className="h-3 w-3" />
+            )}
             {role}
         </span>
     );

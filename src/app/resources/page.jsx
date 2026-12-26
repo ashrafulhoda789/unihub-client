@@ -3,7 +3,14 @@
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Search, BookOpen, Filter, ArrowRight } from 'lucide-react';
+import {
+    Search,
+    BookOpen,
+    Filter,
+    ArrowRight,
+    Sparkles,
+    X,
+} from 'lucide-react';
 import { getPublicCurriculum } from '@/lib/api/curriculum';
 import Pagination from '@/components/common/Pagination';
 
@@ -23,25 +30,32 @@ function LandingCurriculumContent() {
 
     const [resources, setResources] = useState([]);
     const [totalPages, setTotalPages] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [searchInput, setSearchInput] = useState(searchQuery);
 
     // URL Query Parameter Updating Helper
-    const updateQueryParams = useCallback((key, value, resetPage = false) => {
-        const params = new URLSearchParams(searchParams.toString());
+    const updateQueryParams = useCallback(
+        (key, value, resetPage = false) => {
+            const params = new URLSearchParams(searchParams.toString());
 
-        if (value && value !== 'All' && value.trim() !== '') {
-            params.set(key, value);
-        } else {
-            params.delete(key);
-        }
+            if (value && value !== 'All' && value.trim() !== '') {
+                params.set(key, value.trim());
+            } else {
+                params.delete(key);
+            }
 
-        if (resetPage) {
-            params.delete('page');
-        }
+            if (resetPage) {
+                params.delete('page');
+            }
 
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    }, [pathname, router, searchParams]);
+            const queryString = params.toString();
+            router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+                scroll: false,
+            });
+        },
+        [pathname, router, searchParams]
+    );
 
     // Live Debounce for Search Input
     useEffect(() => {
@@ -56,12 +70,17 @@ function LandingCurriculumContent() {
 
     // Sync search input when URL query changes directly (e.g. Back/Forward button)
     useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setSearchInput(searchQuery);
+        const frame = requestAnimationFrame(() => {
+            setSearchInput(searchQuery);
+        });
+
+        return () => cancelAnimationFrame(frame);
     }, [searchQuery]);
 
     // Fetch Curriculum Data based on Query Params & Page
     useEffect(() => {
+        let active = true;
+
         const fetchCurriculum = async () => {
             setLoading(true);
             try {
@@ -73,24 +92,36 @@ function LandingCurriculumContent() {
                     limit
                 );
 
+                if (!active) return;
+
                 if (res?.data) {
-                    setResources(res.data);
-                    setTotalPages(res.totalPages || Math.ceil((res.total || res.data.length) / limit) || 1);
+                    const list = res.data || [];
+                    const total = res.total ?? list.length;
+                    setResources(list);
+                    setTotalCount(total);
+                    setTotalPages(
+                        res.totalPages || Math.ceil(total / limit) || 1
+                    );
                 } else {
                     setResources([]);
+                    setTotalCount(0);
                     setTotalPages(1);
                 }
             } catch (error) {
-                console.error("Failed to load curriculum:", error);
+                if (!active) return;
+                console.error('Failed to load curriculum:', error);
                 setResources([]);
+                setTotalCount(0);
                 setTotalPages(1);
-            }
-            finally {
-                setLoading(false);
+            } finally {
+                if (active) setLoading(false);
             }
         };
 
         fetchCurriculum();
+        return () => {
+            active = false;
+        };
     }, [selectedDept, selectedSemester, searchQuery, pageFromUrl]);
 
     // Page Navigation Handler
@@ -101,152 +132,287 @@ function LandingCurriculumContent() {
         } else {
             params.delete('page');
         }
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        const queryString = params.toString();
+        router.replace(queryString ? `${pathname}?${queryString}` : pathname, {
+            scroll: false,
+        });
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    return (
-        <div className="min-h-screen bg-[#070c18] text-slate-100 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto space-y-8">
+    const handleResetFilters = () => {
+        setSearchInput('');
+        router.replace(pathname, { scroll: false });
+    };
 
+    const hasActiveFilters =
+        selectedDept !== 'CSE' ||
+        selectedSemester !== 'All' ||
+        searchQuery.trim() !== '';
+
+    return (
+        <div className="min-h-screen bg-[#FFFFFF] px-4 py-12 text-[#111827] sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl space-y-8">
                 {/* Hero Header with Go to Classroom CTA */}
-                <div className="bg-gradient-to-r from-indigo-950/40 via-[#0d1527] to-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 shadow-2xl">
-                    <div className="space-y-3 max-w-2xl">
-                        <span className="px-3.5 py-1 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold rounded-full uppercase tracking-wider inline-block">
+                <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-6 sm:p-8 md:flex-row md:items-center">
+                    <div className="max-w-2xl space-y-3">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-[#E2E6EC] bg-[#FEF3C7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#92400E]">
+                            <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
                             Academic Structure
                         </span>
-                        <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-                            Explore Our Curriculum
+                        <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-4xl">
+                            Explore Our{' '}
+                            <span className="text-[#B45309]">Curriculum</span>
                         </h1>
-                        <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-                            Browse course modules, lecture slides, syllabus guidelines, and academic reference materials.
+                        <p className="text-sm leading-relaxed text-[#4B5563] sm:text-base">
+                            Browse course modules, lecture slides, syllabus
+                            guidelines, and academic reference materials.
                         </p>
                     </div>
 
                     <Link
                         href="/classroom"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-2xl shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/40 transition-all shrink-0 border border-indigo-400/30 group"
+                        className="group inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#B45309] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                     >
-                        <BookOpen size={18} />
+                        <BookOpen className="h-4 w-4" />
                         <span>Go to Classroom</span>
-                        <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </Link>
                 </div>
 
                 {/* Control Bar: Department, Search & Semester */}
-                <div className="bg-[#0d1527]/80 backdrop-blur-md p-4 sm:p-6 rounded-2xl border border-slate-800 shadow-xl space-y-4">
-                    <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-
+                <div className="space-y-4 rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] p-4 sm:p-5">
+                    <div className="flex flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-center">
                         {/* Department Selector */}
-                        <div className="flex items-center gap-2 w-full md:w-auto">
-                            <Filter size={18} className="text-indigo-400 hidden sm:block" />
-                            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider hidden sm:block">Dept:</span>
-                            <div className="flex gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-800 w-full sm:w-auto overflow-x-auto">
-                                {DEPARTMENTS.map(dept => (
-                                    <button
-                                        key={dept}
-                                        onClick={() => updateQueryParams('department', dept, true)}
-                                        className={`px-4 py-2 text-xs font-semibold rounded-lg transition-all ${selectedDept === dept
-                                            ? 'bg-indigo-600 text-white shadow-md'
-                                            : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
-                                            }`}
-                                    >
-                                        {dept}
-                                    </button>
-                                ))}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Filter className="hidden h-4 w-4 text-[#B45309] sm:block" />
+                            <span className="hidden text-xs font-semibold uppercase tracking-wider text-[#4B5563] sm:block">
+                                Dept:
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                                {DEPARTMENTS.map((dept) => {
+                                    const isSelected = selectedDept === dept;
+                                    return (
+                                        <button
+                                            key={dept}
+                                            type="button"
+                                            onClick={() =>
+                                                updateQueryParams(
+                                                    'department',
+                                                    dept,
+                                                    true
+                                                )
+                                            }
+                                            className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isSelected
+                                                ? 'border-[#B45309] bg-[#B45309] text-[#FFFFFF]'
+                                                : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#374151] hover:border-[#B45309]/40 hover:bg-[#FEF3C7]/60 hover:text-[#92400E]'
+                                                }`}
+                                        >
+                                            {dept}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 
                         {/* Search Bar */}
-                        <div className="relative w-full md:w-80">
-                            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                        <div className="relative w-full lg:w-88">
+                            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B5563]" />
                             <input
                                 type="text"
                                 value={searchInput}
                                 onChange={(e) => setSearchInput(e.target.value)}
                                 placeholder="Search course code, name or title..."
-                                className="w-full bg-slate-900/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:border-indigo-500 outline-none transition-all"
+                                className="w-full rounded-lg border border-[#D1D5DB] bg-[#FFFFFF] py-2.5 pl-10 pr-9 text-sm text-[#111827] placeholder-[#6B7280] transition-colors focus:border-[#B45309] focus:outline-none"
                             />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchInput('')}
+                                    aria-label="Clear search"
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#4B5563] hover:bg-[#ECEFF4] hover:text-[#111827]"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
+                            )}
                         </div>
                     </div>
 
                     {/* Semester Navigation Tabs */}
-                    <div className="border-t border-slate-800/80 pt-4">
-                        <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-                            {SEMESTERS.map(sem => (
-                                <button
-                                    key={sem}
-                                    onClick={() => updateQueryParams('semester', sem, true)}
-                                    className={`px-4 py-2 text-xs font-medium rounded-xl whitespace-nowrap transition-all ${selectedSemester === sem
-                                        ? 'bg-slate-800 text-indigo-400 border border-indigo-500/30 font-semibold'
-                                        : 'text-slate-400 hover:bg-slate-900/50 hover:text-slate-200'
-                                        }`}
-                                >
-                                    {sem === 'All' ? 'All Semesters' : `${sem} Semester`}
-                                </button>
-                            ))}
+                    <div className="border-t border-[#E2E6EC] pt-4">
+                        <div className="flex gap-2 overflow-x-auto pb-1">
+                            {SEMESTERS.map((sem) => {
+                                const isActive = selectedSemester === sem;
+                                return (
+                                    <button
+                                        key={sem}
+                                        type="button"
+                                        onClick={() =>
+                                            updateQueryParams(
+                                                'semester',
+                                                sem,
+                                                true
+                                            )
+                                        }
+                                        className={`whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isActive
+                                            ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
+                                            : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#4B5563] hover:border-[#D1D5DB] hover:bg-[#ECEFF4] hover:text-[#111827]'
+                                            }`}
+                                    >
+                                        {sem === 'All'
+                                            ? 'All Semesters'
+                                            : `${sem} Semester`}
+                                    </button>
+                                );
+                            })}
                         </div>
+                    </div>
+
+                    {/* Active Filter Summary */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E6EC] pt-3 text-xs text-[#4B5563]">
+                        <span>
+                            Showing{' '}
+                            <strong className="font-semibold text-[#111827] tabular-nums">
+                                {loading ? '...' : resources.length}
+                            </strong>{' '}
+                            of{' '}
+                            <strong className="font-semibold text-[#111827] tabular-nums">
+                                {loading ? '...' : totalCount}
+                            </strong>{' '}
+                            resources in{' '}
+                            <span className="font-semibold text-[#92400E]">
+                                {selectedDept}
+                            </span>
+                            {selectedSemester !== 'All' && (
+                                <>
+                                    {' '}
+                                    •{' '}
+                                    <span className="font-semibold text-[#92400E]">
+                                        {selectedSemester} Semester
+                                    </span>
+                                </>
+                            )}
+                        </span>
+
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="font-semibold text-[#B45309] hover:text-[#92400E] hover:underline"
+                            >
+                                Reset filters
+                            </button>
+                        )}
                     </div>
                 </div>
 
                 {/* Course Grid */}
                 {loading ? (
-                    <div className="text-center py-20 text-slate-500 animate-pulse font-medium">
-                        Fetching curriculum structure...
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {[1, 2, 3, 4, 5, 6].map((i) => (
+                            <div
+                                key={i}
+                                className="flex h-60 flex-col justify-between rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] p-6"
+                            >
+                                <div className="space-y-3">
+                                    <div className="flex justify-between">
+                                        <div className="h-6 w-24 rounded-md bg-[#F5F7FA]" />
+                                        <div className="h-5 w-12 rounded bg-[#F5F7FA]" />
+                                    </div>
+                                    <div className="h-6 w-3/4 rounded bg-[#F5F7FA]" />
+                                    <div className="h-4 w-1/2 rounded bg-[#F5F7FA]" />
+                                    <div className="h-4 w-full rounded bg-[#F5F7FA]" />
+                                </div>
+                                <div className="flex justify-between border-t border-[#E2E6EC] pt-4">
+                                    <div className="h-4 w-24 rounded bg-[#F5F7FA]" />
+                                    <div className="h-7 w-24 rounded-lg bg-[#F5F7FA]" />
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 ) : resources.length === 0 ? (
-                    <div className="text-center py-20 bg-[#0d1527]/40 rounded-2xl border border-dashed border-slate-800 p-8">
-                        <BookOpen size={40} className="mx-auto text-slate-600 mb-3" />
-                        <p className="text-slate-300 font-semibold text-lg">No curriculum materials found.</p>
-                        <p className="text-xs text-slate-500 mt-1">Try selecting a different department, semester, or search query.</p>
+                    <div className="rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] p-12 text-center">
+                        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] text-[#4B5563]">
+                            <BookOpen className="h-6 w-6" />
+                        </div>
+                        <p className="text-lg font-bold text-[#111827]">
+                            No curriculum materials found.
+                        </p>
+                        <p className="mt-1 text-sm text-[#4B5563]">
+                            Try selecting a different department, semester, or
+                            search query.
+                        </p>
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={handleResetFilters}
+                                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
+                            >
+                                Reset All Filters
+                            </button>
+                        )}
                     </div>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                             {resources.map((item) => (
                                 <Link
                                     key={item._id}
                                     href={`/resources/${item._id}`}
-                                    className="bg-[#0d1527]/80 hover:bg-[#0d1527] backdrop-blur-md rounded-2xl border border-slate-800 hover:border-indigo-500/50 transition-all p-6 flex flex-col justify-between cursor-pointer group shadow-lg hover:shadow-indigo-500/5"
+                                    className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl shadow-md border-t-4 border-[#f38039] bg-[#FFFFFF] p-6 transition-colors hover:border-[#92400E]"
                                 >
-                                    <div>
-                                        <div className="flex justify-between items-start mb-3">
-                                            <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 uppercase tracking-wider">
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute inset-x-0 top-0 h-1 transition-colors"
+                                    />
+
+                                    <div className="pt-1">
+                                        <div className="mb-4 flex items-center justify-between gap-2">
+                                            <span className="inline-flex items-center rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#92400E]">
                                                 {item.semester} Semester
                                             </span>
-                                            <span className="text-xs text-slate-500 font-medium uppercase">
+                                            <span className="rounded-md border border-[#E2E6EC] bg-[#F5F7FA] px-2 py-0.5 text-[11px] font-semibold uppercase text-[#4B5563]">
                                                 {item.documentType || 'PDF'}
                                             </span>
                                         </div>
 
-                                        <h3 className="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors line-clamp-1">
+                                        <h3 className="line-clamp-1 text-lg font-bold tracking-tight text-[#111827] transition-colors group-hover:text-[#B45309]">
                                             {item.title}
                                         </h3>
-                                        <p className="text-xs font-semibold text-indigo-400/90 mt-1 mb-3">
-                                            {item.courseName} • <span className="text-slate-400">{item.courseId}</span>
+                                        <p className="mt-1 mb-3 text-xs font-semibold text-[#92400E]">
+                                            {item.courseName}{' '}
+                                            <span className="text-[#4B5563]">
+                                                • {item.courseId}
+                                            </span>
                                         </p>
 
                                         {item.description && (
-                                            <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
+                                            <p className="mb-5 line-clamp-2 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
                                                 {item.description}
                                             </p>
                                         )}
                                     </div>
 
-                                    <div className="pt-4 border-t border-slate-800/80 flex justify-between items-center text-xs">
-                                        <span className="text-slate-500 font-medium">View full details</span>
-                                        <span className="text-indigo-400 font-semibold group-hover:translate-x-1 transition-transform">→</span>
+                                    <div className="flex items-center justify-between gap-3 border-t border-[#E2E6EC] pt-4">
+                                        <span className="text-xs font-medium text-[#4B5563]">
+                                            View full details
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 rounded-lg bg-[#B45309] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors group-hover:bg-[#92400E]">
+                                            Open
+                                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                                        </span>
                                     </div>
                                 </Link>
                             ))}
                         </div>
 
                         {/* Reusable Pagination */}
-                        <Pagination
-                            currentPage={pageFromUrl}
-                            totalPages={totalPages}
-                            onPageChange={handlePageChange}
-                        />
+                        <div className="pt-2">
+                            <Pagination
+                                currentPage={pageFromUrl}
+                                totalPages={totalPages}
+                                onPageChange={handlePageChange}
+                            />
+                        </div>
                     </>
                 )}
             </div>
@@ -256,7 +422,7 @@ function LandingCurriculumContent() {
 
 export default function LandingCurriculumPage() {
     return (
-        <Suspense fallback={<div className="min-h-screen bg-[#070c18]" />}>
+        <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
             <LandingCurriculumContent />
         </Suspense>
     );

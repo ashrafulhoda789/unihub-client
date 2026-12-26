@@ -4,26 +4,39 @@
 import CreateTaskModal from "@/components/dashboard/workspace/CreateTaskModal";
 import KanbanBoard from "@/components/dashboard/workspace/KanbanBoard";
 import PitchSidebar from "@/components/dashboard/workspace/PitchSidebar";
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { CgAdd } from "react-icons/cg";
 
-
 export default function WorkspaceView({ workspace, initialTasks, currentUserId }) {
- 
-    const [tasks, setTasks] = useState(initialTasks || []);
+    const [tasks, setTasks] = useState(() =>
+        Array.isArray(initialTasks) ? initialTasks : []
+    );
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
+    const currentUserIdStr = currentUserId?.toString();
+    const isSupervisor =
+        Boolean(currentUserIdStr) &&
+        workspace?.supervisorId?.toString() === currentUserIdStr;
 
-    const isSupervisor = workspace?.supervisorId?.toString() === currentUserId;
-    const leadMember = workspace?.members?.find((m) => m.roleInTeam === "Lead Developer");
-    const isLeadDev = leadMember && leadMember.userId?.toString() === currentUserId;
+    const members = workspace?.members;
 
+    const isLeadDev = useMemo(() => {
+        if (!currentUserIdStr || !Array.isArray(members)) {
+            return false;
+        }
+        return members.some(
+            (m) =>
+                m.roleInTeam === "Lead Developer" &&
+                (m.userId?._id || m.userId)?.toString() === currentUserIdStr
+        );
+    }, [members, currentUserIdStr]);
 
-    const handleTaskCreated = (newTask) => {
+    const handleTaskCreated = useCallback((newTask) => {
+        if (!newTask) return;
         setTasks((prev) => [newTask, ...prev]);
-    };
+    }, []);
 
-    const handleTaskUpdated = (taskId, newStatus, submissionUrl) => {
+    const handleTaskUpdated = useCallback((taskId, newStatus, submissionUrl) => {
         setTasks((prev) =>
             prev.map((t) =>
                 t._id === taskId
@@ -31,34 +44,43 @@ export default function WorkspaceView({ workspace, initialTasks, currentUserId }
                     : t
             )
         );
-    };
+    }, []);
 
-    const handleTaskDeleted = (taskId) => {
+    const handleTaskDeleted = useCallback((taskId) => {
         setTasks((prev) => prev.filter((t) => t._id !== taskId));
-    };
+    }, []);
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="mx-auto max-w-350 space-y-6 bg-[#FFFFFF] text-[#111827]">
             {/* Top Workspace Bar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#0b1329] p-4 rounded-xl border border-slate-800">
-                <div>
-                    <h1 className="text-xl font-bold text-slate-100">{workspace?.title} Workspace</h1>
-                    <p className="text-xs text-slate-400">Manage tasks and track team progress.</p>
+            <div className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-5 md:flex-row md:items-center">
+                <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-1"
+                />
+                <div className="pt-1">
+                    <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-2xl">
+                        {workspace?.title}{" "}
+                        <span className="text-[#B45309]">Workspace</span>
+                    </h1>
+                    <p className="mt-0.5 text-xs text-[#4B5563]">
+                        Manage tasks and track team progress.
+                    </p>
                 </div>
 
-                {/* শুধুমাত্র Supervisor ও Lead Developer বাটন দেখতে পাবে */}
                 {(isSupervisor || isLeadDev) && (
                     <button
+                        type="button"
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-1.5"
+                        className="mt-1 flex shrink-0 items-center gap-1.5 rounded-xl bg-[#B45309] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                     >
-                        <span><CgAdd /></span> Create Task
+                        <CgAdd className="h-4 w-4" /> Create Task
                     </button>
                 )}
             </div>
 
             {/* Layout Main Content */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                 {/* Left Sidebar (Project Detail) */}
                 <div className="lg:col-span-1">
                     <PitchSidebar pitch={workspace} currentUserId={currentUserId} />
@@ -77,14 +99,16 @@ export default function WorkspaceView({ workspace, initialTasks, currentUserId }
                 </div>
             </div>
 
-            <CreateTaskModal
-                isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
-                workspaceId={workspace?.workspaceId || workspace?._id}
-                members={workspace?.members || []}
-                currentUserId={currentUserId}
-                onTaskCreated={handleTaskCreated}
-            />
+            {isCreateModalOpen && (
+                <CreateTaskModal
+                    isOpen={isCreateModalOpen}
+                    onClose={() => setIsCreateModalOpen(false)}
+                    workspaceId={workspace?.workspaceId || workspace?._id}
+                    members={workspace?.members || []}
+                    currentUserId={currentUserId}
+                    onTaskCreated={handleTaskCreated}
+                />
+            )}
         </div>
     );
 }

@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Camera, User, Mail, Link as LinkIcon, Loader2, CheckCircle } from "lucide-react";
+import {
+    Camera,
+    User,
+    Mail,
+    Link as LinkIcon,
+    Loader2,
+    CheckCircle,
+    AlertCircle,
+} from "lucide-react";
 import { uploadToCloudinary } from "@/lib/upload";
 import { updateUserProfile } from "@/lib/action/users";
 
@@ -12,14 +20,14 @@ export default function ProfileFormSection({ initialUser }) {
     const [message, setMessage] = useState({ type: "", text: "" });
 
     const [formData, setFormData] = useState({
-        userId: initialUser?._id || initialUser?.id || '',
+        userId: initialUser?._id || initialUser?.id || "",
         name: initialUser?.name || "",
         email: initialUser?.email || "",
         avatar: initialUser?.image || "",
     });
 
     const handleImageUpload = async (e) => {
-        const file = e.target.files[0];
+        const file = e.target.files?.[0];
         if (!file) return;
 
         setUploadingImg(true);
@@ -27,16 +35,23 @@ export default function ProfileFormSection({ initialUser }) {
 
         try {
             const uploadResult = await uploadToCloudinary(file);
+            const uploadedUrl = uploadResult?.url || uploadResult?.secure_url;
 
-            if (uploadResult?.url) {
-                setFormData((prev) => ({ ...prev, avatar: uploadResult.url }));
-                setMessage({ type: "success", text: "Image uploaded successfully! Click update to save changes." });
+            if (uploadedUrl) {
+                setFormData((prev) => ({ ...prev, avatar: uploadedUrl }));
+                setMessage({
+                    type: "success",
+                    text: "Image uploaded successfully! Click update to save changes.",
+                });
             } else {
                 setMessage({ type: "error", text: "Image upload failed." });
             }
         } catch (err) {
             console.error("Image upload failed:", err);
-            setMessage({ type: "error", text: err.message || "Error uploading image." });
+            setMessage({
+                type: "error",
+                text: err?.message || "Error uploading image.",
+            });
         } finally {
             setUploadingImg(false);
         }
@@ -51,100 +66,152 @@ export default function ProfileFormSection({ initialUser }) {
             const data = await updateUserProfile(formData);
 
             if (data?.success) {
-                setMessage({ type: "success", text: "Profile updated successfully!" });
+                setMessage({
+                    type: "success",
+                    text: "Profile updated successfully!",
+                });
             } else {
-                setMessage({ type: "error", text: data?.message || "Update failed." });
+                setMessage({
+                    type: "error",
+                    text: data?.message || "Update failed.",
+                });
             }
         } catch (err) {
             console.error("Profile update error:", err);
-            setMessage({ type: "error", text: err?.message || "Server error occurred." });
+            setMessage({
+                type: "error",
+                text: err?.message || "Server error occurred.",
+            });
         } finally {
             setLoading(false);
         }
     };
 
+    const isSuccess = message.type === "success";
+
     return (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-[#121824] p-6 rounded-2xl border border-slate-800/80 shadow-sm flex flex-col items-center justify-center text-center space-y-4">
-                <div className="relative group w-32 h-32">
-                    <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-dashed border-indigo-500/50 p-1 bg-slate-900 flex items-center justify-center relative">
+        <form
+            onSubmit={handleSubmit}
+            className="grid grid-cols-1 gap-6 text-[#111827] md:grid-cols-3"
+        >
+            {/* Avatar Card */}
+            <div className="flex flex-col items-center justify-center space-y-4 rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-6 text-center">
+                <div className="group relative h-32 w-32">
+                    <div className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border border-[#B45309]/40 bg-[#FFFFFF] p-1">
                         {formData.avatar ? (
                             <Image
                                 src={formData.avatar}
                                 alt="Avatar"
                                 width={128}
                                 height={128}
-                                className="rounded-full object-cover w-full h-full"
+                                className="h-full w-full rounded-full object-cover"
                             />
                         ) : (
-                            <User className="w-16 h-16 text-slate-500" />
+                            <User className="h-16 w-16 text-[#9CA3AF]" />
                         )}
 
                         {uploadingImg && (
-                            <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center text-white">
-                                <Loader2 className="w-6 h-6 animate-spin" />
+                            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-[#111827]/60 text-[#FFFFFF]">
+                                <Loader2 className="h-6 w-6 animate-spin" />
                             </div>
                         )}
                     </div>
 
-                    <label className="absolute bottom-1 right-1 bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-full shadow-md cursor-pointer transition">
+                    <label className="absolute bottom-1 right-1 cursor-pointer rounded-full border border-[#FFFFFF] bg-[#B45309] p-2 text-[#FFFFFF] transition-colors hover:bg-[#92400E]">
                         <Camera size={16} />
-                        <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" disabled={uploadingImg} />
+                        <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                            className="hidden"
+                            disabled={uploadingImg}
+                        />
                     </label>
                 </div>
 
                 <div>
-                    <h3 className="font-bold text-white text-lg">{formData.name || "User Name"}</h3>
+                    <h3 className="text-lg font-bold text-[#111827]">
+                        {formData.name || "User Name"}
+                    </h3>
                 </div>
             </div>
 
-            <div className="md:col-span-2 bg-[#121824] p-6 rounded-2xl border border-slate-800/80 shadow-sm space-y-5">
-                <h3 className="font-semibold text-white border-b border-slate-800 pb-3">Account Information</h3>
+            {/* Account Info Card */}
+            <div className="space-y-5 rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 md:col-span-2">
+                <h3 className="border-b border-[#E2E6EC] pb-3 font-semibold text-[#111827]">
+                    Account Information
+                </h3>
 
                 {message.text && (
-                    <div className={`p-3 rounded-lg text-sm flex items-center gap-2 ${message.type === 'success' ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/50' : 'bg-red-950/60 text-red-400 border border-red-800/50'}`}>
-                        <CheckCircle size={16} /> {message.text}
+                    <div
+                        className={`flex items-center gap-2 rounded-xl border p-3 text-sm font-medium ${
+                            isSuccess
+                                ? "border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]"
+                                : "border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]"
+                        }`}
+                    >
+                        {isSuccess ? (
+                            <CheckCircle size={16} className="shrink-0" />
+                        ) : (
+                            <AlertCircle size={16} className="shrink-0" />
+                        )}
+                        <span>{message.text}</span>
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
-                            <User size={14} className="text-indigo-400" /> Full Name
+                        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#374151]">
+                            <User size={14} className="text-[#B45309]" /> Full Name
                         </label>
                         <input
                             type="text"
                             value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            className="w-full border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm bg-slate-900/60 text-white outline-none focus:border-indigo-500 transition"
+                            onChange={(e) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    name: e.target.value,
+                                }))
+                            }
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3.5 py-2.5 text-sm text-[#111827] outline-none transition-colors focus:border-[#B45309] focus:bg-[#FFFFFF]"
                             required
                         />
                     </div>
 
                     <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
-                            <Mail size={14} className="text-indigo-400" /> Email Address
+                        <label className="flex items-center gap-1.5 text-xs font-semibold text-[#374151]">
+                            <Mail size={14} className="text-[#B45309]" /> Email Address
                         </label>
                         <input
                             type="email"
                             value={formData.email}
-                            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            className="w-full border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm bg-slate-900/60 text-white outline-none focus:border-indigo-500 transition"
+                            onChange={(e) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    email: e.target.value,
+                                }))
+                            }
+                            className="w-full rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3.5 py-2.5 text-sm text-[#111827] outline-none transition-colors focus:border-[#B45309] focus:bg-[#FFFFFF]"
                             required
                         />
                     </div>
                 </div>
 
                 <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
-                        <LinkIcon size={14} className="text-indigo-400" /> Profile Picture URL (or upload on the left)
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-[#374151]">
+                        <LinkIcon size={14} className="text-[#B45309]" /> Profile Picture URL (or upload on the left)
                     </label>
                     <input
                         type="text"
                         value={formData.avatar}
-                        onChange={(e) => setFormData({ ...formData, avatar: e.target.value })}
+                        onChange={(e) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                avatar: e.target.value,
+                            }))
+                        }
                         placeholder="https://res.cloudinary.com/..."
-                        className="w-full border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm bg-slate-900/60 text-white outline-none focus:border-indigo-500 transition"
+                        className="w-full rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3.5 py-2.5 text-sm text-[#111827] placeholder-[#9CA3AF] outline-none transition-colors focus:border-[#B45309] focus:bg-[#FFFFFF]"
                     />
                 </div>
 
@@ -152,9 +219,9 @@ export default function ProfileFormSection({ initialUser }) {
                     <button
                         type="submit"
                         disabled={loading || uploadingImg}
-                        className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl transition flex items-center gap-2 shadow-sm disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-xl bg-[#B45309] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                     >
-                        {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                         Update Profile
                     </button>
                 </div>

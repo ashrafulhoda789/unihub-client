@@ -13,44 +13,44 @@ export default async function WorkspacePage({ params }) {
         headers: reqHeaders,
     });
 
-    // console.log('session parent', session);
-    const currentUserId = session?.user?.id || session?.data?.user?.id || session?.user?._id || null;
-    // console.log("Current User ID:", currentUserId);
+    const currentUserId =
+        session?.user?.id ||
+        session?.data?.user?.id ||
+        session?.user?._id ||
+        null;
 
     let pitch = null;
     let initialTasks = [];
 
     try {
-
         const pitchRes = await getPitchById(id);
-
-        // console.log("Pitch API Raw Response:", pitchRes);
-
         pitch = pitchRes?.data || pitchRes?.pitch || pitchRes;
 
         if (pitch && (pitch._id || pitch.id)) {
-            const tasksRes = await getWorkspaceTasks(id, { headers: reqHeaders });
-
-            initialTasks = tasksRes?.data || tasksRes?.tasks || tasksRes || [];
+            const tasksRes = await getWorkspaceTasks(id, {
+                headers: reqHeaders,
+            });
+            initialTasks = Array.isArray(tasksRes)
+                ? tasksRes
+                : tasksRes?.data || tasksRes?.tasks || [];
         }
-
     } catch (error) {
         console.error("Error fetching pitch details:", error);
     }
 
-    // console.log('initial task', initialTasks);
-
     if (!pitch || (!pitch._id && !pitch.id)) {
         return (
-            <div className="flex items-center justify-center min-h-[80vh]">
-                <div className="p-4 bg-red-950/50 border border-red-800/50 text-red-400 rounded-xl font-medium text-sm">
+            <div className="flex min-h-[80vh] items-center justify-center bg-[#FFFFFF] p-4 text-[#111827]">
+                <div className="relative overflow-hidden rounded-2xl border border-[#991B1B]/30 bg-[#FEF2F2] px-6 py-4 text-sm font-semibold text-[#991B1B]">
+                    <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-0 h-1 bg-[#78350F]"
+                    />
                     Workspace or Pitch data not found!
                 </div>
             </div>
         );
     }
-
-
 
     return (
         <WorkspaceView

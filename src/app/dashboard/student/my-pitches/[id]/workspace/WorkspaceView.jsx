@@ -1,4 +1,3 @@
-
 "use client";
 
 import CreateTaskModal from "@/components/dashboard/workspace/CreateTaskModal";
@@ -7,16 +6,13 @@ import PitchSidebar from "@/components/dashboard/workspace/PitchSidebar";
 import { useState } from "react";
 import { CgAdd } from "react-icons/cg";
 
-
 export default function WorkspaceView({ workspace, initialTasks, currentUserId }) {
-    const [tasks, setTasks] = useState(initialTasks || []);
+    const [tasks, setTasks] = useState(Array.isArray(initialTasks) ? initialTasks : []);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-
-    // console.log('workspace view', currentUserId);
 
     const isSupervisor = workspace?.supervisorId?.toString() === currentUserId;
     const leadMember = workspace?.members?.find((m) => m.roleInTeam === "Lead Developer");
-    const isLeadDev = leadMember && leadMember.userId?.toString() === currentUserId;
+    const isLeadDev = Boolean(leadMember && leadMember.userId?.toString() === currentUserId);
 
     const handleTaskCreated = (newTask) => {
         setTasks((prev) => [newTask, ...prev]);
@@ -37,27 +33,33 @@ export default function WorkspaceView({ workspace, initialTasks, currentUserId }
     };
 
     return (
-        <div className="p-6 space-y-6">
+        <div className="space-y-6 bg-[#FFFFFF] p-6 text-[#111827]">
             {/* Top Workspace Bar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#0b1329] p-4 rounded-xl border border-slate-800">
+            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-4 md:flex-row md:items-center">
                 <div>
-                    <h1 className="text-xl font-bold text-slate-100">{workspace?.title} Workspace</h1>
-                    <p className="text-xs text-slate-400">Manage tasks and track team progress.</p>
+                    <h1 className="text-xl font-bold tracking-tight text-[#111827]">
+                        <span className="text-[#B45309]">{workspace?.title}</span> Workspace
+                    </h1>
+                    <p className="text-xs text-[#4B5563]">
+                        Manage tasks and track team progress.
+                    </p>
                 </div>
 
                 {/* শুধুমাত্র Supervisor ও Lead Developer বাটন দেখতে পাবে */}
                 {(isSupervisor || isLeadDev) && (
                     <button
+                        type="button"
                         onClick={() => setIsCreateModalOpen(true)}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg shadow-lg shadow-indigo-600/20 transition-all flex items-center gap-1.5"
+                        className="flex items-center gap-1.5 rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                     >
-                        <span><CgAdd/></span> Create Task
+                        <CgAdd className="h-4 w-4" />
+                        <span>Create Task</span>
                     </button>
                 )}
             </div>
 
             {/* Layout Main Content */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                 {/* Left Sidebar (Project Detail) */}
                 <div className="lg:col-span-1">
                     <PitchSidebar pitch={workspace} currentUserId={currentUserId} />

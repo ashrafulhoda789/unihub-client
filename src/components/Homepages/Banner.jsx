@@ -1,116 +1,137 @@
 "use client";
+
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Rocket, BookOpen, ArrowRight, Code, ShieldCheck, Users } from "lucide-react";
 
 export default function HeroBanner() {
     return (
-        <section className="relative overflow-hidden bg-slate-900 pt-16 pb-24 lg:pt-24 lg:pb-32">
-            {/* Background Glows */}
-            <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-indigo-600/20 blur-[120px] rounded-full pointer-events-none" />
-            <div className="absolute top-1/3 right-10 w-[300px] h-[200px] bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none" />
-
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <section className="bg-[var(--bg-root)] border-b border-[var(--border-subtle)] pt-14 pb-16 lg:pt-20 lg:pb-24">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                {/* Heading + CTA */}
                 <div className="text-center max-w-3xl mx-auto">
-
-                    {/* Top Badge */}
                     <motion.div
-                        initial={{ opacity: 0, y: -10 }}
+                        initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.5 }}
-                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold tracking-wide uppercase mb-6"
+                        transition={{ duration: 0.4 }}
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)] text-xs font-semibold tracking-wide uppercase mb-5"
                     >
-                        <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                        <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
                         Next-Gen Academic Collaboration Platform
                     </motion.div>
 
-                    {/* Main Headline */}
                     <motion.h1
-                        initial={{ opacity: 0, y: 15 }}
+                        initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.1 }}
-                        className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight"
+                        transition={{ duration: 0.45, delay: 0.08 }}
+                        className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[var(--text-primary)] tracking-tight leading-[1.12]"
                     >
-                        Bridge Theory with <br className="hidden sm:inline" />
-                        <span className="bg-gradient-to-r from-indigo-400 via-cyan-400 to-indigo-200 bg-clip-text text-transparent">
+                        Bridge Theory with{" "}
+                        <span className="text-[var(--accent-primary)]">
                             Real-World Engineering
                         </span>
                     </motion.h1>
 
-                    {/* Subtitle */}
                     <motion.p
-                        initial={{ opacity: 0, y: 15 }}
+                        initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.2 }}
-                        className="mt-6 text-base sm:text-lg text-slate-400 leading-relaxed"
+                        transition={{ duration: 0.45, delay: 0.14 }}
+                        className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed"
                     >
                         UniHub integrates project pitch matchmaking, faculty supervision, agile Kanban tracking, and cloud coding environments into a unified campus ecosystem.
                     </motion.p>
 
-                    {/* Dual CTA Buttons */}
                     <motion.div
-                        initial={{ opacity: 0, y: 20 }}
+                        initial={{ opacity: 0, y: 14 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.3 }}
-                        className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4"
+                        transition={{ duration: 0.45, delay: 0.2 }}
+                        className="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3.5"
                     >
                         <Link
                             href="/pitches"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 group"
+                            className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-contrast)] font-semibold text-sm transition-colors flex items-center justify-center gap-2 group"
                         >
-                            <Rocket className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+                            <Rocket className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
                             Pitch a Project
-                            <ArrowRight className="w-4 h-4 opacity-70 group-hover:translate-x-1 transition-transform" />
+                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                         </Link>
 
                         <Link
                             href="/resources"
-                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-semibold text-sm transition-all flex items-center justify-center gap-2"
+                            className="w-full sm:w-auto px-6 py-3 rounded-lg bg-[var(--bg-card)] hover:bg-[var(--bg-section)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-sm transition-colors flex items-center justify-center gap-2"
                         >
-                            <BookOpen className="w-4 h-4 text-cyan-400" />
+                            <BookOpen className="w-4 h-4 text-[var(--text-secondary)]" />
                             Explore Resources
                         </Link>
                     </motion.div>
-
-                    {/* Live Feature Highlights */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.6, delay: 0.4 }}
-                        className="mt-16 flex flex-col md:flex-row gap-4 text-left"
-                    >
-                        <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-800 flex items-center gap-3">
-                            <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400">
-                                <Users className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <h4 className="text-white font-semibold text-sm">Matchmaking</h4>
-                                <p className="text-slate-400 text-xs">Find peers & supervisors</p>
-                            </div>
-                        </div>
-
-                        <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-800 flex items-center gap-3">
-                            <div className="p-2.5 rounded-lg bg-cyan-500/10 text-cyan-400">
-                                <Code className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <h4 className="text-white font-semibold text-sm">In-Browser IDE</h4>
-                                <p className="text-slate-400 text-xs">C, C++, Python & Java</p>
-                            </div>
-                        </div>
-
-                        <div className="p-4 rounded-xl bg-slate-800/40 border border-slate-800 flex items-center gap-3 col-span-2 md:col-span-1">
-                            <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-                                <ShieldCheck className="w-5 h-5" />
-                            </div>
-                            <div>
-                                <h4 className="text-white font-semibold text-sm">Agile Validation</h4>
-                                <p className="text-slate-400 text-xs">Faculty review gates</p>
-                            </div>
-                        </div>
-                    </motion.div>
-
                 </div>
+
+                {/* Workspace Showcase Frame */}
+                <motion.div
+                    initial={{ opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.26 }}
+                    className="mt-12 rounded-2xl bg-[var(--bg-section)] border border-[var(--border-subtle)] p-3 sm:p-5"
+                >
+                    <div className="rounded-xl bg-[var(--bg-card)] border border-[var(--border-subtle)] overflow-hidden">
+                        {/* Minimal Window Strip */}
+                        <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--bg-section-alt)] border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                            <div className="flex items-center gap-1.5">
+                                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-strong)]" />
+                                <span className="w-2.5 h-2.5 rounded-full bg-[var(--border-strong)]" />
+                                <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]" />
+                            </div>
+                            <span className="font-medium text-[var(--text-primary)]">
+                                UniHub Workspace Preview
+                            </span>
+                            <span className="px-2 py-0.5 rounded bg-[var(--badge-bg)] border border-[var(--badge-border)] text-[var(--badge-text)]">
+                                Live Flow
+                            </span>
+                        </div>
+
+                        {/* Replace with your real workspace screenshot */}
+                        <div className="aspect-[16/9] w-full bg-[var(--bg-section)] flex items-center justify-center">
+                            <img
+                                src="https://i.ibb.co.com/hFYk8KRQ/image.png"
+                                alt="UniHub workspace dashboard, Kanban board, and code editor"
+                                className="w-full h-full object-cover object-top"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Compact Flat Feature Strip */}
+                    <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-left">
+                        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
+                            <div className="p-2 rounded-md bg-[var(--bg-section)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                                <Users className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h4 className="text-[var(--text-primary)] font-semibold text-sm">Matchmaking</h4>
+                                <p className="text-[var(--text-secondary)] text-xs">Find peers &amp; supervisors</p>
+                            </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
+                            <div className="p-2 rounded-md bg-[var(--bg-section)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
+                                <Code className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h4 className="text-[var(--text-primary)] font-semibold text-sm">In-Browser IDE</h4>
+                                <p className="text-[var(--text-secondary)] text-xs">C, C++, Python &amp; Java</p>
+                            </div>
+                        </div>
+
+                        <div className="p-3.5 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)] flex items-center gap-3">
+                            <div className="p-2 rounded-md bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)]">
+                                <ShieldCheck className="w-4 h-4" />
+                            </div>
+                            <div>
+                                <h4 className="text-[var(--text-primary)] font-semibold text-sm">Agile Validation</h4>
+                                <p className="text-[var(--text-secondary)] text-xs">Faculty review gates</p>
+                            </div>
+                        </div>
+                    </div>
+                </motion.div>
             </div>
         </section>
     );

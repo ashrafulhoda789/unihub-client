@@ -20,7 +20,10 @@ const AdminDashboardPage = async () => {
 
     try {
         const usersData = await getUserList();
-        rawUsersList = usersData?.users || usersData?.data || (Array.isArray(usersData) ? usersData : []);
+        rawUsersList =
+            usersData?.users ||
+            usersData?.data ||
+            (Array.isArray(usersData) ? usersData : []);
         totalUsers = usersData?.total || rawUsersList.length || 0;
 
         const pitchesData = await getAllPitches({ page: 1, limit: 4 });
@@ -28,102 +31,153 @@ const AdminDashboardPage = async () => {
         latestPitches = pitchesData?.pitches || pitchesData?.data || [];
 
         const curriculumData = await getPublicCurriculum('All', 'All', '', 1, 100);
-        totalCurriculum = curriculumData?.total || curriculumData?.data?.length || 0;
-        const curriculumList = (curriculumData?.data || curriculumData || []).map(item => ({
+        totalCurriculum =
+            curriculumData?.total || curriculumData?.data?.length || 0;
+        const curriculumList = (
+            curriculumData?.data ||
+            curriculumData ||
+            []
+        ).map((item) => ({
             ...item,
-            resourceType: 'Curriculum'
+            resourceType: 'Curriculum',
         }));
 
-        const classroomData = await getPublicClassroomResources('All', 'All', 'All', '', 1, 100);
-        totalClassroom = classroomData?.total || classroomData?.data?.length || 0;
-        const classroomList = (classroomData?.data || classroomData || []).map(item => ({
+        const classroomData = await getPublicClassroomResources(
+            'All',
+            'All',
+            'All',
+            '',
+            1,
+            100
+        );
+        totalClassroom =
+            classroomData?.total || classroomData?.data?.length || 0;
+        const classroomList = (
+            classroomData?.data ||
+            classroomData ||
+            []
+        ).map((item) => ({
             ...item,
-            resourceType: 'Classroom'
+            resourceType: 'Classroom',
         }));
 
         combinedResources = [...curriculumList, ...classroomList];
 
         const sortedResources = [...combinedResources];
-        sortedResources.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        sortedResources.sort(
+            (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+        );
         latestResources = sortedResources.slice(0, 4);
-
     } catch (error) {
-        console.error("Dashboard data fetch error:", error);
+        console.error('Dashboard data fetch error:', error);
     }
 
     return (
-        <div className="p-4 sm:p-6 lg:p-8 space-y-6 lg:space-y-8 max-w-7xl mx-auto text-slate-100">
-
+        <div className="mx-auto max-w-350 space-y-6 bg-[#FFFFFF]  text-[#111827]">
             {/* Page Header */}
-            <div className="flex flex-col gap-1">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Analytics</h1>
-                <p className="text-xs sm:text-sm text-slate-400">Welcome back! Here is a summary of overall system activities.</p>
+            <div className="flex flex-col gap-1 border-b border-[#E2E6EC] pb-5">
+                <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                    <span className="text-[#B45309]">Analytics</span> Overview
+                </h1>
+                <p className="text-xs text-[#4B5563] sm:text-sm">
+                    Welcome back! Here is a summary of overall system activities.
+                </p>
             </div>
 
             {/* Quick Stat Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-                <StatCard title="TOTAL USERS" count={totalUsers} icon={<Users className="text-cyan-400 w-5 h-5" />} />
-                <StatCard title="TOTAL PITCHES" count={totalPitches} icon={<FileText className="text-cyan-400 w-5 h-5" />} />
-                <StatCard title="CURRICULUM RESOURCES" count={totalCurriculum} icon={<BookOpen className="text-cyan-400 w-5 h-5" />} />
-                <StatCard title="CLASSROOM RESOURCES" count={totalClassroom} icon={<Layers className="text-cyan-400 w-5 h-5" />} />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+                <StatCard
+                    title="TOTAL USERS"
+                    count={totalUsers}
+                    icon={<Users className="h-5 w-5 text-[#B45309]" />}
+                />
+                <StatCard
+                    title="TOTAL PITCHES"
+                    count={totalPitches}
+                    icon={<FileText className="h-5 w-5 text-[#B45309]" />}
+                />
+                <StatCard
+                    title="CURRICULUM RESOURCES"
+                    count={totalCurriculum}
+                    icon={<BookOpen className="h-5 w-5 text-[#92400E]" />}
+                />
+                <StatCard
+                    title="CLASSROOM RESOURCES"
+                    count={totalClassroom}
+                    icon={<Layers className="h-5 w-5 text-[#78350F]" />}
+                />
             </div>
 
             {/* Analytics Section (Growth Chart) - Dynamic Data Passed */}
-            <AdminGrowthAnalyticsClient users={rawUsersList} resources={combinedResources} />
+            <AdminGrowthAnalyticsClient
+                users={rawUsersList}
+                resources={combinedResources}
+            />
 
             {/* Tables Section (Latest Pitches & Resources) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 {/* Latest Pitches */}
-                <div className="bg-[#0e1626] p-4 sm:p-6 rounded-2xl border border-slate-800/80 shadow-xl flex flex-col">
-                    <div className="flex justify-between items-center mb-4 sm:mb-6">
+                <div className="flex flex-col rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-4 sm:p-6">
+                    <div className="mb-4 flex items-center justify-between border-b border-[#E2E6EC] pb-3 sm:mb-6">
                         <div className="flex items-center gap-2">
-                            <FileText className="text-slate-400 w-4.5 h-4.5 sm:w-5 sm:h-5" />
-                            <h2 className="text-sm sm:text-base font-semibold text-slate-200">Latest Pitches</h2>
+                            <FileText className="h-5 w-5 text-[#B45309]" />
+                            <h2 className="text-sm font-semibold text-[#111827] sm:text-base">
+                                Latest Pitches
+                            </h2>
                         </div>
                     </div>
 
-                    <div className="block md:hidden space-y-3.5">
+                    <div className="block space-y-3.5 md:hidden">
                         {latestPitches.length > 0 ? (
                             latestPitches.map((pitch) => (
-                                <div key={pitch._id || pitch.id} className="p-4 bg-[#0b101c] border border-slate-800/60 rounded-xl space-y-3">
+                                <div
+                                    key={pitch._id || pitch.id}
+                                    className="space-y-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-4"
+                                >
                                     <div className="flex items-start justify-between gap-2">
-                                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-slate-800/50 px-2 py-0.5 rounded">
+                                        <span className="rounded border border-[#D1D5DB] bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#4B5563]">
                                             {pitch.category || 'N/A'}
                                         </span>
-                                        <span className="px-2.5 py-1 rounded-md text-[9px] font-bold tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30">
+                                        <span className="rounded-md border border-[#B45309]/30 bg-[#FEF3C7] px-2.5 py-1 text-[9px] font-bold tracking-wider text-[#92400E]">
                                             {pitch.status || 'ACTIVE'}
                                         </span>
                                     </div>
-                                    <h3 className="font-semibold text-slate-200 text-sm leading-snug">
+                                    <h3 className="text-sm font-semibold leading-snug text-[#111827]">
                                         {pitch.title}
                                     </h3>
                                 </div>
                             ))
                         ) : (
-                            <div className="text-center py-6 text-slate-500 text-xs">No pitches found</div>
+                            <div className="py-6 text-center text-xs text-[#6B7280]">
+                                No pitches found
+                            </div>
                         )}
                     </div>
 
-                    <div className="hidden md:block w-full overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                    <div className="hidden w-full overflow-x-auto md:block">
+                        <table className="w-full border-collapse text-left">
                             <thead>
-                                <tr className="border-b border-slate-800/80 text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                                    <th className="py-3 px-3">Pitch</th>
-                                    <th className="py-3 px-3">Category</th>
-                                    <th className="py-3 px-3">Status</th>
+                                <tr className="border-b border-[#E2E6EC] text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                    <th className="px-3 py-3">Pitch</th>
+                                    <th className="px-3 py-3">Category</th>
+                                    <th className="px-3 py-3">Status</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-800/40 text-sm">
+                            <tbody className="divide-y divide-[#E2E6EC] text-sm">
                                 {latestPitches.length > 0 ? (
                                     latestPitches.map((pitch) => (
-                                        <tr key={pitch._id || pitch.id} className="hover:bg-slate-800/20 transition-colors">
-                                            <td className="py-4 px-3 font-medium text-slate-200 truncate max-w-[180px]">
+                                        <tr
+                                            key={pitch._id || pitch.id}
+                                            className="transition-colors hover:bg-[#FAF8F5]"
+                                        >
+                                            <td className="max-w-[180px] truncate px-3 py-4 font-medium text-[#111827]">
                                                 {pitch.title}
                                             </td>
-                                            <td className="py-4 px-3 text-xs text-slate-400 uppercase font-medium">{pitch.category || 'N/A'}</td>
-                                            <td className="py-4 px-3 whitespace-nowrap">
-                                                <span className="px-2.5 py-1 rounded-md text-[10px] font-bold tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/30">
+                                            <td className="px-3 py-4 text-xs font-semibold uppercase text-[#4B5563]">
+                                                {pitch.category || 'N/A'}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-4">
+                                                <span className="rounded-md border border-[#B45309]/30 bg-[#FEF3C7] px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#92400E]">
                                                     {pitch.status || 'ACTIVE'}
                                                 </span>
                                             </td>
@@ -131,7 +185,12 @@ const AdminDashboardPage = async () => {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="3" className="text-center py-6 text-slate-500">No pitches found</td>
+                                        <td
+                                            colSpan={3}
+                                            className="py-6 text-center text-[#6B7280]"
+                                        >
+                                            No pitches found
+                                        </td>
                                     </tr>
                                 )}
                             </tbody>
@@ -140,49 +199,65 @@ const AdminDashboardPage = async () => {
                 </div>
 
                 {/* Latest Resources */}
-                <div className="bg-[#0e1626] p-4 sm:p-6 rounded-2xl border border-slate-800/80 shadow-xl flex flex-col">
-                    <div className="flex justify-between items-center mb-4 sm:mb-6">
+                <div className="flex flex-col rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-4 sm:p-6">
+                    <div className="mb-4 flex items-center justify-between border-b border-[#E2E6EC] pb-3 sm:mb-6">
                         <div className="flex items-center gap-2">
-                            <Layers className="text-slate-400 w-4.5 h-4.5 sm:w-5 sm:h-5" />
-                            <h2 className="text-sm sm:text-base font-semibold text-slate-200">Latest Resources</h2>
+                            <Layers className="h-5 w-5 text-[#B45309]" />
+                            <h2 className="text-sm font-semibold text-[#111827] sm:text-base">
+                                Latest Resources
+                            </h2>
                         </div>
                     </div>
                     <div className="space-y-3 sm:space-y-3.5">
                         {latestResources.length > 0 ? (
                             latestResources.map((res, index) => (
-                                <div key={res._id || res.id || index} className="flex items-center justify-between gap-3 p-3.5 bg-[#0b101c] border border-slate-800/60 rounded-xl hover:border-slate-700 transition">
+                                <div
+                                    key={res._id || res.id || index}
+                                    className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3.5 transition-colors hover:border-[#92400E]"
+                                >
                                     <div className="min-w-0 flex-1">
-                                        <h4 className="font-medium text-slate-200 text-xs sm:text-sm truncate">
+                                        <h4 className="truncate text-xs font-semibold text-[#111827] sm:text-sm">
                                             {res.title || res.name}
                                         </h4>
-                                        <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
-                                            {res.department || 'CSE'} - Sem {res.semester || '1'}
+                                        <p className="mt-0.5 truncate text-[11px] text-[#6B7280] sm:text-xs">
+                                            {res.department || 'CSE'} - Sem{' '}
+                                            {res.semester || '1'}
                                         </p>
                                     </div>
-                                    <span className={`px-2 sm:px-2.5 py-1 rounded-md text-[9px] sm:text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${res.resourceType === 'Classroom' ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30' : 'bg-purple-500/10 text-purple-400 border border-purple-500/30'
-                                        }`}>
+                                    <span
+                                        className={`whitespace-nowrap rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-wider sm:px-2.5 sm:text-[10px] ${
+                                            res.resourceType === 'Classroom'
+                                                ? 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]'
+                                                : 'border-[#78350F]/30 bg-[#F5F7FA] text-[#78350F]'
+                                        }`}
+                                    >
                                         {res.resourceType}
                                     </span>
                                 </div>
                             ))
                         ) : (
-                            <div className="text-center py-6 text-slate-500 text-xs sm:text-sm">No resources found</div>
+                            <div className="py-6 text-center text-xs text-[#6B7280] sm:text-sm">
+                                No resources found
+                            </div>
                         )}
                     </div>
                 </div>
-
             </div>
         </div>
     );
 };
 
 const StatCard = ({ title, count, icon }) => (
-    <div className="bg-[#0e1626] p-4 sm:p-6 rounded-2xl border border-slate-800/80 shadow-xl flex items-center justify-between">
+    <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#92400E] bg-[#FAF8F5] p-4 sm:p-6">
         <div className="min-w-0 flex-1">
-            <p className="text-[10px] sm:text-[11px] uppercase tracking-wider text-slate-400 font-semibold truncate">{title}</p>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-white mt-1 sm:mt-1.5">{count}</h3>
+            <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] sm:text-[11px]">
+                {title}
+            </p>
+            <h3 className="mt-1 text-2xl font-extrabold text-[#111827] sm:mt-1.5 sm:text-3xl">
+                {count}
+            </h3>
         </div>
-        <div className="p-2.5 sm:p-3 bg-[#0b101c] border border-slate-800 rounded-xl shrink-0 ml-3">
+        <div className="ml-3 shrink-0 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-2.5 sm:p-3">
             {icon}
         </div>
     </div>

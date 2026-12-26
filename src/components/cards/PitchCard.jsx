@@ -4,27 +4,49 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Users, ShieldCheck, ArrowRight, Lock, Clock, UserPlus, ShieldAlert, Crown, AlertTriangle, Loader2 } from "lucide-react";
+import {
+    Users,
+    ShieldCheck,
+    ArrowRight,
+    Lock,
+    Clock,
+    UserPlus,
+    ShieldAlert,
+    Crown,
+    AlertTriangle,
+    Loader2,
+} from "lucide-react";
 import { finalizePitchTeam } from "@/lib/action/createPitch";
 
-export default function PitchCard({ pitch, onUpdate, currentUserId, currentUserRole }) {
+export default function PitchCard({
+    pitch,
+    onUpdate,
+    currentUserId,
+    currentUserRole,
+}) {
     const router = useRouter();
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
     const isOwner = pitch.createdBy?.toString() === currentUserId?.toString();
-    
-    // Check if role is faculty/teacher (case-insensitive check)
     const isTeacher = currentUserRole?.toLowerCase() === "faculty";
 
-    // Dynamic Workspace URL based on role
-    const workspaceUrl = isTeacher 
+    const workspaceUrl = isTeacher
         ? `/dashboard/faculty/my-pitches/${pitch.workspaceId || pitch._id}/workspace`
         : `/dashboard/student/my-pitches/${pitch.workspaceId || pitch._id}/workspace`;
 
     const handleCardClick = () => {
-        const baseDashboard = isTeacher ? `/dashboard/faculty/my-pitches` : `/dashboard/student/my-pitches`;
+        const baseDashboard = isTeacher
+            ? "/dashboard/faculty/my-pitches"
+            : "/dashboard/student/my-pitches";
         router.push(`${baseDashboard}/${pitch._id}`);
+    };
+
+    const handleCardKeyDown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleCardClick();
+        }
     };
 
     const openModal = (e) => {
@@ -44,7 +66,7 @@ export default function PitchCard({ pitch, onUpdate, currentUserId, currentUserR
         try {
             const res = await finalizePitchTeam(pitch._id);
             if (res?.success) {
-                onUpdate();
+                onUpdate?.();
                 setIsModalOpen(false);
             }
         } catch (err) {
@@ -54,83 +76,111 @@ export default function PitchCard({ pitch, onUpdate, currentUserId, currentUserR
         }
     };
 
-    const pendingRequestsCount = pitch.joinRequests?.filter(r => r.status === "PENDING").length || 0;
+    const pendingRequestsCount =
+        pitch.joinRequests?.filter((r) => r.status === "PENDING").length || 0;
 
     return (
         <>
-            <div
+            <article
+                role="button"
+                tabIndex={0}
                 onClick={handleCardClick}
-                className="bg-slate-900/80 border border-slate-800 hover:border-slate-700/80 rounded-2xl p-6 shadow-xl transition-all relative flex flex-col justify-between cursor-pointer hover:bg-slate-900/90 group"
+                onKeyDown={handleCardKeyDown}
+                className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl shadow-sm border-t-4 border-[#eaece2] bg-[#FFFFFF] p-6 text-[#111827] transition-colors hover:border-[#92400E] focus:outline-none focus:border-[#B45309]"
             >
-                <div>
+                <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 top-0 h-1 ${
+                        pitch.isFinalized ? "" : ""
+                    }`}
+                />
+
+                <div className="pt-1">
                     {/* Category & Badges */}
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2.5 py-1 rounded-md bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold">
+                    <div className="mb-3 flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-2.5 py-1 text-xs font-semibold text-[#92400E]">
                                 {pitch.category}
                             </span>
 
                             {/* OWN BADGE */}
                             {isOwner && (
-                                <span className="flex items-center gap-1 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[10px] font-bold uppercase tracking-wider">
-                                    <Crown className="w-3 h-3 text-amber-400" /> OWN
+                                <span className="inline-flex items-center gap-1 rounded-md border border-[#B45309]/40 bg-[#FAF8F5] px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#78350F]">
+                                    <Crown className="h-3 w-3 text-[#B45309]" /> OWN
                                 </span>
                             )}
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-1.5">
                             {pendingRequestsCount > 0 && (
                                 <span
                                     title={`${pendingRequestsCount} pending join request(s)`}
-                                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-semibold animate-pulse"
+                                    className="inline-flex items-center gap-1 rounded-md border border-[#B45309]/30 bg-[#FEF3C7] px-2 py-1 text-xs font-bold text-[#92400E]"
                                 >
-                                    <UserPlus className="w-3.5 h-3.5" />
+                                    <UserPlus className="h-3.5 w-3.5" />
                                     <span>{pendingRequestsCount}</span>
                                 </span>
                             )}
 
                             {pitch.isFinalized ? (
-                                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold">
-                                    <Lock className="w-3 h-3" /> ACTIVE
+                                <span className="inline-flex items-center gap-1 rounded-md border border-[#78350F]/30 bg-[#FAF8F5] px-2.5 py-1 text-xs font-semibold text-[#78350F]">
+                                    <Lock className="h-3 w-3" /> ACTIVE
                                 </span>
                             ) : (
-                                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700/60 text-slate-300 text-xs font-semibold">
-                                    <Clock className="w-3 h-3" /> {pitch.status}
+                                <span className="inline-flex items-center gap-1 rounded-md border border-[#D1D5DB] bg-[#F5F7FA] px-2.5 py-1 text-xs font-semibold text-[#4B5563]">
+                                    <Clock className="h-3 w-3" /> {pitch.status}
                                 </span>
                             )}
                         </div>
                     </div>
 
-                    <h3 className="text-lg font-bold text-white mb-2 group-hover:text-indigo-300 transition-colors">{pitch.title}</h3>
-                    <p className="text-xs text-slate-400 line-clamp-3 mb-4">{pitch.description}</p>
+                    <h3 className="mb-2 text-lg font-bold tracking-tight text-[#111827] transition-colors group-hover:text-[#B45309]">
+                        {pitch.title}
+                    </h3>
+                    <p className="mb-4 line-clamp-3 text-xs leading-relaxed text-[#4B5563]">
+                        {pitch.description}
+                    </p>
 
                     {/* Required Skills */}
-                    <div className="flex flex-wrap gap-1.5 mb-5">
+                    <div className="mb-5 flex flex-wrap gap-1.5">
                         {pitch.requiredSkills?.map((skill, idx) => (
-                            <span key={idx} className="text-[10px] px-2 py-0.5 bg-slate-800 text-slate-300 rounded-md border border-slate-700/50">
+                            <span
+                                key={idx}
+                                className="rounded-md border border-[#E2E6EC] bg-[#F5F7FA] px-2 py-0.5 text-[10px] font-medium text-[#374151]"
+                            >
                                 {skill}
                             </span>
                         ))}
                     </div>
 
                     {/* Supervisor Status */}
-                    <div className="mb-4 text-xs bg-slate-950/50 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between">
-                        <span className="text-slate-400 flex items-center gap-1.5">
-                            <ShieldAlert className="w-3.5 h-3.5 text-cyan-400" /> Supervisor:
+                    <div className="mb-4 flex items-center justify-between rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2.5 text-xs">
+                        <span className="flex items-center gap-1.5 font-medium text-[#4B5563]">
+                            <ShieldAlert className="h-3.5 w-3.5 text-[#B45309]" /> Supervisor:
                         </span>
-                        <span className={`font-semibold ${pitch.supervisionStatus === "ACCEPTED" ? "text-emerald-400" : "text-slate-400"}`}>
+                        <span
+                            className={`font-semibold ${
+                                pitch.supervisionStatus === "ACCEPTED"
+                                    ? "text-[#92400E]"
+                                    : "text-[#4B5563]"
+                            }`}
+                        >
                             {pitch.supervisionStatus}
                         </span>
                     </div>
 
                     {/* Team Members */}
                     <div className="mb-4">
-                        <h4 className="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5">
-                            <Users className="w-3.5 h-3.5 text-indigo-400" /> Members ({pitch.members?.length || 1})
+                        <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#374151]">
+                            <Users className="h-3.5 w-3.5 text-[#B45309]" /> Members (
+                            {pitch.members?.length || 1})
                         </h4>
                         <div className="flex flex-wrap gap-1.5">
                             {pitch.members?.map((m, idx) => (
-                                <span key={idx} className="text-[11px] px-2.5 py-1 bg-slate-800/80 rounded-lg text-slate-200 border border-slate-700/60">
+                                <span
+                                    key={idx}
+                                    className="rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-medium text-[#374151]"
+                                >
                                     {m.roleInTeam}
                                 </span>
                             ))}
@@ -139,77 +189,90 @@ export default function PitchCard({ pitch, onUpdate, currentUserId, currentUserR
                 </div>
 
                 {/* Action Footer */}
-                <div className="pt-4 border-t border-slate-800/80">
+                <div className="border-t border-[#E2E6EC] pt-4">
                     {pitch.isFinalized ? (
                         <Link
                             href={workspaceUrl}
                             onClick={(e) => e.stopPropagation()}
-                            className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/20"
+                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#B45309] py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                         >
-                            Enter Agile Workspace <ArrowRight className="w-3.5 h-3.5" />
+                            Enter Agile Workspace <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                     ) : (
                         <button
+                            type="button"
                             onClick={openModal}
-                            className="w-full py-2.5 bg-slate-800 hover:bg-indigo-600 border border-slate-700 hover:border-indigo-500 text-slate-200 hover:text-white font-medium text-xs rounded-xl flex items-center justify-center gap-2 transition-all"
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FAF8F5] py-2.5 text-xs font-semibold text-[#111827] transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7] hover:text-[#92400E]"
                         >
-                            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Finalize Team & Lock
+                            <ShieldCheck className="h-4 w-4 text-[#B45309]" /> Finalize Team &amp; Lock
                         </button>
                     )}
                 </div>
-            </div>
+            </article>
 
             {/* Finalize Confirmation Modal */}
             {isModalOpen && (
                 <div
                     onClick={closeModal}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full shadow-2xl relative"
+                        className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 text-[#111827]"
                     >
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-400">
-                                <AlertTriangle className="w-6 h-6 text-amber-400" />
+                        <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 top-0 h-1 bg-[#D97706]"
+                        />
+
+                        <div className="mb-4 flex items-center gap-3 pt-1">
+                            <div className="rounded-xl border border-[#E2E6EC] bg-[#FEF3C7] p-3 text-[#B45309]">
+                                <AlertTriangle className="h-6 w-6" />
                             </div>
                             <div>
-                                <h3 className="text-lg font-bold text-white">Finalize Team Confirmation</h3>
-                                <p className="text-xs text-slate-400">Are you sure you want to proceed?</p>
+                                <h3 className="text-lg font-bold text-[#111827]">
+                                    Finalize Team Confirmation
+                                </h3>
+                                <p className="text-xs text-[#4B5563]">
+                                    Are you sure you want to proceed?
+                                </p>
                             </div>
                         </div>
 
-                        <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800/80 mb-6 space-y-2">
-                            <p className="text-xs text-slate-300 flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                        <div className="mb-6 space-y-2 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-4">
+                            <p className="flex items-center gap-2 text-xs text-[#374151]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" />
                                 Locks member recruitment for this project.
                             </p>
-                            <p className="text-xs text-slate-300 flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
-                                Marks project status as <strong className="text-emerald-400">ACTIVE</strong>.
+                            <p className="flex items-center gap-2 text-xs text-[#374151]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" />
+                                Marks project status as{" "}
+                                <strong className="text-[#92400E]">ACTIVE</strong>.
                             </p>
-                            <p className="text-xs text-slate-300 flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>
+                            <p className="flex items-center gap-2 text-xs text-[#374151]">
+                                <span className="h-1.5 w-1.5 rounded-full bg-[#B45309]" />
                                 Creates your dedicated Private Agile Workspace.
                             </p>
                         </div>
 
                         <div className="flex items-center justify-end gap-3">
                             <button
+                                type="button"
                                 onClick={closeModal}
                                 disabled={isLoading}
-                                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium rounded-xl transition-all"
+                                className="rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-4 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4] disabled:opacity-50"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={handleConfirmFinalize}
                                 disabled={isLoading}
-                                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium rounded-xl transition-all flex items-center gap-2 shadow-lg shadow-indigo-600/20 disabled:opacity-50"
+                                className="flex items-center gap-2 rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                             >
                                 {isLoading ? (
                                     <>
-                                        <Loader2 className="w-4 h-4 animate-spin" /> Finalizing...
+                                        <Loader2 className="h-4 w-4 animate-spin" /> Finalizing...
                                     </>
                                 ) : (
                                     "Confirm & Finalize"

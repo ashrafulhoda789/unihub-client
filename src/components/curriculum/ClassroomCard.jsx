@@ -2,117 +2,118 @@
 
 import { useState } from 'react';
 
+const CATEGORY_BADGES = {
+    outline: 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]',
+    mid: 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]',
+    midterm: 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]',
+    final: 'border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]',
+    book: 'border-[#78350F]/30 bg-[#FAF8F5] text-[#78350F]',
+};
+
+function getCategoryBadgeStyle(category) {
+    const key = category?.toLowerCase();
+    return (
+        CATEGORY_BADGES[key] ||
+        'border-[#D1D5DB] bg-[#F5F7FA] text-[#374151]'
+    );
+}
+
+function getCategoryLabel(category) {
+    switch (category?.toLowerCase()) {
+        case 'book':
+            return 'Book';
+        case 'mid':
+        case 'midterm':
+            return 'Midterm';
+        case 'final':
+            return 'Final Exam';
+        default:
+            return category || 'Classroom';
+    }
+}
+
 export default function ClassroomCard({ item, onEdit, onDelete }) {
     const [previewFile, setPreviewFile] = useState(null);
 
-    const getCategoryBadgeStyle = (category) => {
-        switch (category?.toLowerCase()) {
-            case 'outline':
-                return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-            case 'mid':
-            case 'midterm':
-                return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-            case 'final':
-                return 'bg-rose-500/10 text-rose-400 border-rose-500/20';
-            default:
-                return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
-        }
-    };
-
-    const getCategoryLabel = (category) => {
-        switch (category?.toLowerCase()) {
-            case 'book':
-                return 'Book';
-            case 'mid':
-            case 'midterm':
-                return 'Midterm';
-            case 'final':
-                return 'Final Exam';
-            default:
-                return category || 'Classroom';
-        }
-    };
-
-    const category = item.classroomCategory || item.category;
+    const category = item?.classroomCategory || item?.category;
+    const resources = Array.isArray(item?.resources) ? item.resources : [];
 
     return (
         <>
             {/* CARD */}
-            <div className="w-full min-w-0 bg-[#0d1527]/80 backdrop-blur-md rounded-2xl border border-slate-800 hover:border-slate-700 transition-all p-4 sm:p-5 flex flex-col justify-between shadow-lg overflow-hidden">
-
+            <div className="flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl shadow-md border-t-4 border-[#fd731e] bg-[#FFFFFF] p-4 text-[#111827] transition-colors hover:border-[#92400E] sm:p-5">
                 {/* TOP CONTENT */}
                 <div className="min-w-0">
-
                     {/* Category + Academic Info */}
-                    <div className="flex flex-col gap-2 mb-3 min-w-0">
-
-                        <div className="flex items-center justify-between gap-2 min-w-0">
+                    <div className="mb-3 flex min-w-0 flex-col gap-2">
+                        <div className="flex min-w-0 items-center justify-between gap-2">
                             <span
-                                className={`inline-flex w-fit max-w-full px-3 py-1 text-[10px] sm:text-xs font-semibold rounded-full border uppercase tracking-wider whitespace-nowrap ${getCategoryBadgeStyle(category)} truncate`}
+                                className={`inline-flex w-fit max-w-full truncate whitespace-nowrap rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-wider sm:text-xs ${getCategoryBadgeStyle(
+                                    category
+                                )}`}
                             >
                                 {getCategoryLabel(category)}
                             </span>
 
-                            <span className="text-[10px] sm:text-xs text-slate-400 font-medium text-right shrink-0">
-                                {item.department}
+                            <span className="shrink-0 text-right text-[10px] font-semibold text-[#4B5563] sm:text-xs">
+                                {item?.department}
                             </span>
                         </div>
 
-                        <div className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">
-                            {item.semester} Semester
-                            {item.year ? ` • ${item.year}` : ''}
+                        <div className="truncate text-[10px] font-medium text-[#6B7280] sm:text-xs">
+                            {item?.semester} Semester
+                            {item?.year ? ` • ${item.year}` : ''}
                         </div>
                     </div>
 
                     {/* Title */}
-                    <h3 className="text-base sm:text-lg font-bold text-white line-clamp-2 break-words leading-snug">
-                        {item.title}
+                    <h3 className="line-clamp-2 break-words text-base font-bold leading-snug text-[#111827] sm:text-lg">
+                        {item?.title}
                     </h3>
 
                     {/* Course */}
-                    <p className="text-xs font-medium text-indigo-400 mb-2 mt-1 break-words leading-relaxed">
-                        {item.courseName}
-                        {item.courseId ? ` (${item.courseId})` : ''}
+                    <p className="mb-2 mt-1 break-words text-xs font-semibold leading-relaxed text-[#B45309]">
+                        {item?.courseName}
+                        {item?.courseId ? ` (${item.courseId})` : ''}
                     </p>
 
                     {/* Description */}
-                    {item.description && (
-                        <p className="text-xs sm:text-sm text-slate-400 line-clamp-3 mb-4 leading-relaxed break-words">
+                    {item?.description && (
+                        <p className="mb-4 line-clamp-3 break-words text-xs leading-relaxed text-[#4B5563] sm:text-sm">
                             {item.description}
                         </p>
                     )}
                 </div>
 
                 {/* BOTTOM CONTENT */}
-                <div className="pt-4 border-t border-slate-800 space-y-3">
-
+                <div className="space-y-3 border-t border-[#E2E6EC] pt-4">
                     {/* Attachments */}
-                    {item.resources && item.resources.length > 0 ? (
-                        <div className="space-y-1.5 min-w-0">
-                            <p className="text-[10px] sm:text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                                Attachments ({item.resources.length})
+                    {resources.length > 0 ? (
+                        <div className="min-w-0 space-y-1.5">
+                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] sm:text-[11px]">
+                                Attachments ({resources.length})
                             </p>
 
-                            <div className="max-h-28 overflow-y-auto space-y-1 pr-1">
-                                {item.resources.map((res, idx) => (
+                            <div className="max-h-28 space-y-1 overflow-y-auto pr-1">
+                                {resources.map((res, idx) => (
                                     <button
-                                        key={idx}
+                                        key={`${res?.publicId || res?.fileUrl || idx}`}
                                         type="button"
                                         onClick={() => setPreviewFile(res)}
-                                        className="w-full min-w-0 flex items-center justify-between gap-2 text-xs bg-slate-900/90 hover:bg-indigo-950/40 border border-slate-800 hover:border-indigo-500/30 p-2 rounded-xl cursor-pointer transition-all group text-left"
+                                        className="group flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2 text-left text-xs transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7]/50"
                                     >
-                                        <span className="text-indigo-300 truncate min-w-0 group-hover:text-indigo-200">
-                                            📄 {res.fileName || `Attachment ${idx + 1}`}
+                                        <span className="min-w-0 truncate font-medium text-[#111827] group-hover:text-[#92400E]">
+                                            📄 {res?.fileName || `Attachment ${idx + 1}`}
                                         </span>
 
-                                        <span className="text-[10px] text-slate-500 group-hover:text-indigo-400 font-medium shrink-0">
+                                        <span className="shrink-0 text-[10px] font-semibold text-[#B45309]">
                                             Preview
                                         </span>
                                     </button>
                                 ))}
                             </div>
                         </div>
-                    ) : item.fileUrl ? (
+                    ) : item?.fileUrl ? (
                         <button
                             type="button"
                             onClick={() =>
@@ -121,44 +122,44 @@ export default function ClassroomCard({ item, onEdit, onDelete }) {
                                     fileName: item.title,
                                 })
                             }
-                            className="w-full min-w-0 flex items-center justify-between gap-2 text-xs bg-slate-900/90 hover:bg-indigo-950/40 border border-slate-800 p-2.5 rounded-xl cursor-pointer transition-all text-left"
+                            className="group flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2.5 text-left text-xs transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7]/50"
                         >
-                            <span className="text-indigo-300 truncate min-w-0">
+                            <span className="min-w-0 truncate font-medium text-[#111827] group-hover:text-[#92400E]">
                                 📄 View Attached Document
                             </span>
 
-                            <span className="text-[10px] text-indigo-400 font-medium shrink-0">
+                            <span className="shrink-0 text-[10px] font-semibold text-[#B45309]">
                                 Preview
                             </span>
                         </button>
                     ) : null}
 
                     {/* Resource Link */}
-                    {item.resourceLink && (
+                    {item?.resourceLink && (
                         <a
                             href={item.resourceLink}
                             target="_blank"
                             rel="noreferrer"
-                            className="block w-full text-center text-xs py-2.5 px-3 bg-slate-800/60 hover:bg-slate-800 text-indigo-400 font-medium rounded-xl border border-slate-700/50 transition-colors truncate"
+                            className="block w-full truncate rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3 py-2.5 text-center text-xs font-semibold text-[#92400E] transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7]/50"
                         >
                             🔗 Reference Link
                         </a>
                     )}
 
                     {/* Actions */}
-                    <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+                    <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                         <button
                             type="button"
-                            onClick={() => onEdit(item)}
-                            className="w-full px-3 py-2 sm:py-1.5 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 font-medium rounded-lg border border-amber-500/20 transition-colors"
+                            onClick={() => onEdit?.(item)}
+                            className="w-full rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] px-3 py-2 font-semibold text-[#92400E] transition-colors hover:bg-[#FDE68A] sm:py-1.5"
                         >
                             Edit
                         </button>
 
                         <button
                             type="button"
-                            onClick={() => onDelete(item._id, item.title)}
-                            className="w-full px-3 py-2 sm:py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-medium rounded-lg border border-red-500/20 transition-colors"
+                            onClick={() => onDelete?.(item?._id, item?.title)}
+                            className="w-full rounded-lg border border-[#991B1B]/30 bg-[#FEF2F2] px-3 py-2 font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] sm:py-1.5"
                         >
                             Delete
                         </button>
@@ -168,38 +169,42 @@ export default function ClassroomCard({ item, onEdit, onDelete }) {
 
             {/* PREVIEW MODAL */}
             {previewFile && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
-
-                    <div className="w-full max-w-4xl h-[92vh] sm:h-[85vh] rounded-xl sm:rounded-2xl bg-[#0d1527] border border-slate-800 flex flex-col shadow-2xl overflow-hidden text-slate-200">
-
+                <div
+                    onClick={() => setPreviewFile(null)}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-2 sm:p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-[#eaece2] bg-[#FFFFFF] text-[#111827] sm:h-[85vh] sm:rounded-2xl"
+                    >
                         {/* Modal Header */}
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 px-3 sm:px-6 py-3 sm:py-4 border-b border-slate-800 bg-slate-900/50">
-
+                        <div className="flex flex-col gap-3 border-b border-[#E2E6EC] bg-[#FAF8F5] px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
                             <div className="min-w-0 flex-1">
-                                <h3 className="text-sm sm:text-base font-bold text-white truncate">
-                                    {previewFile.fileName || item.title}
+                                <h3 className="truncate text-sm font-bold text-[#111827] sm:text-base">
+                                    {previewFile?.fileName || item?.title}
                                 </h3>
 
-                                <p className="text-[10px] sm:text-xs text-indigo-400 mt-0.5">
+                                <p className="mt-0.5 text-[10px] font-semibold text-[#B45309] sm:text-xs">
                                     Document Preview
                                 </p>
                             </div>
 
-                            <div className="flex items-center gap-2 w-full sm:w-auto">
-
-                                <a
-                                    href={previewFile.fileUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="flex-1 sm:flex-none text-center px-3 py-2 sm:py-1.5 text-[10px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors whitespace-nowrap"
-                                >
-                                    Open in New Tab ↗
-                                </a>
+                            <div className="flex w-full items-center gap-2 sm:w-auto">
+                                {previewFile?.fileUrl && (
+                                    <a
+                                        href={previewFile.fileUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="flex-1 whitespace-nowrap rounded-lg bg-[#B45309] px-3 py-2 text-center text-[10px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] sm:flex-none sm:py-1.5 sm:text-xs"
+                                    >
+                                        Open in New Tab ↗
+                                    </a>
+                                )}
 
                                 <button
                                     type="button"
                                     onClick={() => setPreviewFile(null)}
-                                    className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 font-bold shrink-0"
+                                    className="shrink-0 rounded-lg p-2 font-bold text-[#6B7280] transition-colors hover:bg-[#E2E6EC] hover:text-[#111827]"
                                     aria-label="Close preview"
                                 >
                                     ✕
@@ -208,10 +213,10 @@ export default function ClassroomCard({ item, onEdit, onDelete }) {
                         </div>
 
                         {/* Iframe */}
-                        <div className="flex-1 min-h-0 bg-slate-950 p-1.5 sm:p-2">
+                        <div className="min-h-0 flex-1 bg-[#F5F7FA] p-1.5 sm:p-2">
                             <iframe
-                                src={previewFile.fileUrl}
-                                className="w-full h-full rounded-lg sm:rounded-xl border border-slate-800"
+                                src={previewFile?.fileUrl}
+                                className="h-full w-full rounded-lg border border-[#D1D5DB] bg-[#FFFFFF] sm:rounded-xl"
                                 title="Resource Preview"
                             />
                         </div>

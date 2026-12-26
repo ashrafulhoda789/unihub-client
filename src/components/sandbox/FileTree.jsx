@@ -9,22 +9,25 @@ export default function FileTree({
     onSelectFile,
     onToggleSelect,
     onCreateFile,
-    onDeleteFile
+    onDeleteFile,
 }) {
     return (
-        <div className="w-64 bg-[#060b19] border-r border-slate-800 p-3 flex flex-col h-full text-slate-300">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Explorer</span>
+        <div className="flex h-full w-full flex-col border-r border-[#E2E6EC] bg-[#F5F7FA] p-3 text-[#374151]">
+            <div className="mb-2 flex items-center justify-between border-b border-[#E2E6EC] pb-3">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                    Explorer
+                </span>
                 <button
+                    type="button"
                     onClick={onCreateFile}
-                    className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 transition-colors"
+                    className="rounded-md border border-[#E2E6EC] bg-[#FFFFFF] p-1 text-[#4B5563] transition-colors hover:border-[#B45309]/40 hover:bg-[#FEF3C7] hover:text-[#92400E]"
                     title="New File"
                 >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="h-4 w-4" />
                 </button>
             </div>
 
-            <div className="space-y-1 overflow-y-auto flex-1">
+            <div className="flex-1 space-y-1 overflow-y-auto">
                 {Object.values(files)
                     .filter((f) => !f.isFolder)
                     .map((file) => {
@@ -35,37 +38,47 @@ export default function FileTree({
                             <div
                                 key={file.id}
                                 onClick={() => onSelectFile(file.id)}
-                                className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer group transition-colors ${isActive ? "bg-indigo-600/20 text-indigo-400 font-semibold" : "hover:bg-slate-800/60"
+                                className={`group flex cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-xs transition-colors ${isActive
+                                        ? "border border-[#D97706]/30 bg-[#FEF3C7] font-semibold text-[#92400E]"
+                                        : "border border-transparent text-[#374151] hover:bg-[#ECEFF4] hover:text-[#111827]"
                                     }`}
                             >
-                                <div className="flex items-center gap-2 truncate">
+                                <div className="flex min-w-0 items-center gap-2">
                                     {/* Selection Checkbox */}
                                     <button
+                                        type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             onToggleSelect(file.id);
                                         }}
-                                        className="text-slate-500 hover:text-indigo-400"
+                                        className="shrink-0 text-[#6B7280] transition-colors hover:text-[#B45309]"
+                                        aria-label={`Select ${file.name}`}
                                     >
                                         {isChecked ? (
-                                            <CheckSquare className="w-4 h-4 text-indigo-400" />
+                                            <CheckSquare className="h-4 w-4 text-[#B45309]" />
                                         ) : (
-                                            <Square className="w-4 h-4 text-slate-600" />
+                                            <Square className="h-4 w-4 text-[#9CA3AF]" />
                                         )}
                                     </button>
 
-                                    <File className="w-4 h-4 shrink-0 text-slate-400" />
+                                    <File
+                                        className={`h-4 w-4 shrink-0 ${isActive ? "text-[#B45309]" : "text-[#6B7280]"
+                                            }`}
+                                    />
                                     <span className="truncate">{file.name}</span>
                                 </div>
 
                                 <button
+                                    type="button"
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onDeleteFile(file.id);
                                     }}
-                                    className="opacity-0 group-hover:opacity-100 p-0.5 hover:text-red-400 transition-opacity"
+                                    className="rounded p-0.5 text-[#6B7280] opacity-0 transition-opacity hover:bg-[#FEF2F2] hover:text-[#991B1B] group-hover:opacity-100"
+                                    aria-label={`Delete ${file.name}`}
+                                    title="Delete File"
                                 >
-                                    <Trash2 className="w-3.5 h-3.5" />
+                                    <Trash2 className="h-3.5 w-3.5" />
                                 </button>
                             </div>
                         );

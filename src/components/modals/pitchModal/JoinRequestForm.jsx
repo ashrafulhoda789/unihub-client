@@ -6,6 +6,9 @@ import { submitJoinRequest } from '@/lib/action/joinRequest';
 import { authClient } from '@/lib/auth-client';
 
 export default function JoinRequestForm({ pitchId, isFinalized }) {
+    const { data: session } = authClient.useSession();
+    const user = session?.user;
+
     const [isApplying, setIsApplying] = useState(false);
     const [applicantRole, setApplicantRole] = useState('');
     const [applicationMessage, setApplicationMessage] = useState('');
@@ -14,17 +17,20 @@ export default function JoinRequestForm({ pitchId, isFinalized }) {
 
     if (isFinalized) {
         return (
-            <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center">
-                <div className="w-10 h-10 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <Lock className="w-5 h-5" />
+            <div className="bg-[#FFFFFF] p-6 text-center">
+                <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#FEF3C7] text-[#92400E]">
+                    <Lock className="h-5 w-5" />
                 </div>
-                <h4 className="text-sm font-bold text-white mb-1">Team Recruitment Locked</h4>
-                <p className="text-xs text-slate-400">
+                <h4 className="mb-1 text-sm font-bold text-[#111827]">
+                    Team Recruitment Locked
+                </h4>
+                <p className="text-xs leading-relaxed text-[#4B5563]">
                     This pitch has been finalized by the creator. New join requests are no longer accepted.
                 </p>
                 <button
+                    type="button"
                     disabled
-                    className="w-full mt-4 py-2.5 bg-slate-800 text-slate-500 font-semibold text-xs rounded-xl cursor-not-allowed border border-slate-700/50"
+                    className="mt-4 w-full cursor-not-allowed rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] py-2.5 text-xs font-semibold text-[#6B7280]"
                 >
                     Application Closed
                 </button>
@@ -32,14 +38,11 @@ export default function JoinRequestForm({ pitchId, isFinalized }) {
         );
     }
 
-    const { data: session } = authClient.useSession();
-    const user = session?.user;
-
     const handleJoinSubmit = async (e) => {
         e.preventDefault();
 
         if (!user) {
-            alert("Please log in to submit a join request.");
+            alert('Please log in to submit a join request.');
             return;
         }
 
@@ -47,81 +50,95 @@ export default function JoinRequestForm({ pitchId, isFinalized }) {
         try {
             const res = await submitJoinRequest(pitchId, {
                 userId: user.id || user._id,
-                applicantName: user.name || "",
-                applicantEmail: user.email || "",
+                applicantName: user.name || '',
+                applicantEmail: user.email || '',
                 role: applicantRole,
-                message: applicationMessage
+                message: applicationMessage,
             });
 
             if (res?.success) {
                 setSubmittedSuccess(true);
             } else {
-                alert(res?.error || "Failed to submit request");
+                alert(res?.error || 'Failed to submit request');
             }
         } catch (err) {
-            console.error("Join submit error:", err);
-            alert("Something went wrong. Please try again.");
+            console.error('Join submit error:', err);
+            alert('Something went wrong. Please try again.');
         } finally {
             setSubmitting(false);
         }
     };
 
     return (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-            <h3 className="text-base font-bold text-white mb-2">Interested in joining?</h3>
-            <p className="text-xs text-slate-400 mb-4">Submit a request to the team lead specifying your intended role.</p>
+        <div className="bg-[#FFFFFF] p-6">
+            <h3 className="mb-1.5 text-base font-bold text-[#111827]">
+                Interested in joining?
+            </h3>
+            <p className="mb-4 text-xs leading-relaxed text-[#4B5563]">
+                Submit a request to the team lead specifying your intended role.
+            </p>
 
             {submittedSuccess ? (
-                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 text-center">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
-                    <h4 className="text-sm font-semibold text-emerald-300">Request Sent!</h4>
+                <div className="rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-4 text-center">
+                    <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-[#B45309]" />
+                    <h4 className="text-sm font-bold text-[#92400E]">
+                        Request Sent!
+                    </h4>
+                    <p className="mt-1 text-xs text-[#4B5563]">
+                        The team lead will review your application shortly.
+                    </p>
                 </div>
             ) : !isApplying ? (
                 <button
+                    type="button"
                     onClick={() => setIsApplying(true)}
-                    className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#B45309] py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                 >
-                    <Send className="w-4 h-4" /> Apply for Team
+                    <Send className="h-4 w-4" /> Apply for Team
                 </button>
             ) : (
                 <form onSubmit={handleJoinSubmit} className="space-y-3">
                     <div>
-                        <label className="text-[11px] text-slate-400 block mb-1">Your Role / Specialty</label>
+                        <label className="mb-1 block text-[11px] font-semibold text-[#374151]">
+                            Your Role / Specialty
+                        </label>
                         <input
                             type="text"
                             required
                             placeholder="e.g. Full Stack Developer, UI/UX Designer"
                             value={applicantRole}
                             onChange={(e) => setApplicantRole(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
+                            className="w-full rounded-lg border border-[#D1D5DB] bg-[#F5F7FA] px-3 py-2 text-xs text-[#111827] placeholder-[#6B7280] transition-colors focus:border-[#B45309] focus:bg-[#FFFFFF] focus:outline-none"
                         />
                     </div>
                     <div>
-                        <label className="text-[11px] text-slate-400 block mb-1">Message</label>
+                        <label className="mb-1 block text-[11px] font-semibold text-[#374151]">
+                            Message
+                        </label>
                         <textarea
                             rows={3}
                             placeholder="Why do you want to join this team?"
                             value={applicationMessage}
                             onChange={(e) => setApplicationMessage(e.target.value)}
-                            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
-                        ></textarea>
+                            className="w-full rounded-lg border border-[#D1D5DB] bg-[#F5F7FA] px-3 py-2 text-xs text-[#111827] placeholder-[#6B7280] transition-colors focus:border-[#B45309] focus:bg-[#FFFFFF] focus:outline-none"
+                        />
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 pt-1">
                         <button
                             type="button"
                             onClick={() => setIsApplying(false)}
-                            className="w-1/2 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-lg text-xs font-medium transition-all"
+                            className="w-1/2 rounded-lg border border-[#D1D5DB] bg-[#FFFFFF] py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4]"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="w-1/2 bg-indigo-600 hover:bg-indigo-500 text-white py-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                            className="flex w-1/2 items-center justify-center gap-1.5 rounded-lg bg-[#B45309] py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                         >
                             {submitting ? (
                                 <>
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin" /> Sending...
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sending...
                                 </>
                             ) : (
                                 'Submit'

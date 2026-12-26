@@ -1,3 +1,61 @@
 @import "tailwindcss";
 @import "@heroui/styles"; 
 
+:root {
+  --bg-root: #ffffff;
+  --bg-section: #f5f7fa;
+  --bg-section-alt: #eceff4;
+  --bg-card: #ffffff;
+  --border-subtle: #e2e6ec;
+  --border-strong: #d1d5db;
+
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
+
+  --accent-primary: #b45309;
+  --accent-primary-hover: #92400e;
+  --accent-contrast: #ffffff;
+
+  --badge-bg: #f5f7fa;
+  --badge-text: #374151;
+  --badge-border: #e2e6ec;
+
+  --badge-highlight-bg: #fef3c7;
+  --badge-highlight-text: #92400e;
+
+  --danger-bg: #fef2f2;
+  --danger-text: #991b1b;
+}
+
+@theme inline {
+  --color-bg-root: var(--bg-root);
+  --color-bg-section: var(--bg-section);
+  --color-bg-section-alt: var(--bg-section-alt);
+  --color-bg-card: var(--bg-card);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-primary-hover: var(--accent-primary-hover);
+  --color-accent-contrast: var(--accent-contrast);
+
+  --color-badge-bg: var(--badge-bg);
+  --color-badge-text: var(--badge-text);
+  --color-badge-border: var(--badge-border);
+
+  --color-badge-highlight-bg: var(--badge-highlight-bg);
+  --color-badge-highlight-text: var(--badge-highlight-text);
+
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-text: var(--danger-text);
+}
+
+html,
+body {
+  background-color: var(--bg-root);
+  color: var(--text-primary);
+  background-image: none;
+}

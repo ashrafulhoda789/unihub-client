@@ -23,12 +23,20 @@ export default async function MyPitchesPage() {
     if (userId) {
         try {
             const res = await getPitchForSpecificUser(userId);
-            initialPitches = res?.data || (Array.isArray(res) ? res : []);
+            initialPitches = Array.isArray(res?.data)
+                ? res.data
+                : Array.isArray(res)
+                    ? res
+                    : [];
         } catch (error) {
             console.error("SSR Fetch Pitches Error:", error?.message || error);
             initialPitches = [];
         }
     }
 
-    return <MyPitchesClient initialPitches={initialPitches} user={user} />;
+    return (
+        <div className="min-h-screen w-full bg-[#FFFFFF] text-[#111827]">
+            <MyPitchesClient initialPitches={initialPitches} user={user} />
+        </div>
+    );
 }

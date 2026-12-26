@@ -2,13 +2,69 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Trash2, AlertTriangle, ExternalLink, Loader2, Clock, CheckCircle2, XCircle, Search, Filter, ChevronDown } from 'lucide-react';
+import {
+    Trash2,
+    AlertTriangle,
+    ExternalLink,
+    Loader2,
+    Clock,
+    CheckCircle2,
+    XCircle,
+    Search,
+    Filter,
+    ChevronDown,
+    User,
+    Mail,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { deletePitchRequest } from '@/lib/action/joinRequest';
 import { getUserJoinRequests } from '@/lib/api/joinRequest';
 import { useSession } from '@/lib/auth-client';
 import Pagination from '@/components/common/Pagination';
+
+function getTopBorderClass(status) {
+    const formatted = (status || 'PENDING').toUpperCase();
+    if (formatted === 'ACCEPTED' || formatted === 'APPROVED') {
+        return 'border-t-4 border-[#B45309]';
+    }
+    if (formatted === 'REJECTED') {
+        return 'border-t-4 border-[#78350F]';
+    }
+    return 'border-t-4 border-[#D97706]';
+}
+
+function getRequesterInfo(item, fallbackUser) {
+    const nested =
+        item?.sender ||
+        item?.requester ||
+        item?.user ||
+        item?.applicant ||
+        item?.requestedBy ||
+        item?.createdBy ||
+        {};
+
+    const name =
+        item?.requesterName ||
+        item?.senderName ||
+        item?.userName ||
+        item?.applicantName ||
+        nested?.name ||
+        nested?.fullName ||
+        fallbackUser?.name ||
+        'Unknown Sender';
+
+    const email =
+        item?.requesterEmail ||
+        item?.senderEmail ||
+        item?.userEmail ||
+        item?.applicantEmail ||
+        nested?.email ||
+        fallbackUser?.email ||
+        'No email available';
+
+    return { name, email };
+}
 
 export default function MyPitchRequestsPage() {
     const router = useRouter();
@@ -36,18 +92,21 @@ export default function MyPitchRequestsPage() {
     const [isDeleting, setIsDeleting] = useState(false);
 
     const { data: session } = useSession();
-    const userId = session?.user?.id || "";
+    const userId = session?.user?.id || '';
 
-    const updateURL = useCallback((status, query, page) => {
-        const params = new URLSearchParams();
-        if (status && status !== 'ALL') params.set('status', status);
-        if (query) params.set('search', query);
-        if (page && page > 1) params.set('page', page);
+    const updateURL = useCallback(
+        (status, query, page) => {
+            const params = new URLSearchParams();
+            if (status && status !== 'ALL') params.set('status', status);
+            if (query) params.set('search', query);
+            if (page && page > 1) params.set('page', String(page));
 
-        const queryString = params.toString();
-        const url = queryString ? `?${queryString}` : window.location.pathname;
-        router.replace(url, { scroll: false });
-    }, [router]);
+            const queryString = params.toString();
+            const url = queryString ? `?${queryString}` : window.location.pathname;
+            router.replace(url, { scroll: false });
+        },
+        [router]
+    );
 
     const fetchRequests = useCallback(async () => {
         if (!userId) {
@@ -61,10 +120,10 @@ export default function MyPitchRequestsPage() {
             if (res?.success) {
                 setRequests(res.data || []);
             } else {
-                setError(res?.error || "Failed to fetch pitch requests");
+                setError(res?.error || 'Failed to fetch pitch requests');
             }
         } catch (err) {
-            setError(err.message || "Something went wrong");
+            setError(err?.message || 'Something went wrong');
         } finally {
             setLoading(false);
         }
@@ -99,6 +158,7 @@ export default function MyPitchRequestsPage() {
     };
 
     const handleCloseModal = () => {
+        if (isDeleting) return;
         setIsModalOpen(false);
         setSelectedRequest(null);
     };
@@ -107,12 +167,20 @@ export default function MyPitchRequestsPage() {
         if (!selectedRequest) return;
         try {
             setIsDeleting(true);
-            const res = await deletePitchRequest(selectedRequest.pitchId, selectedRequest.requestId);
+            const res = await deletePitchRequest(
+                selectedRequest.pitchId,
+                selectedRequest.requestId
+            );
             if (res?.success) {
-                setRequests((prev) => prev.filter((item) => item.requestId !== selectedRequest.requestId));
-                handleCloseModal();
+                setRequests((prev) =>
+                    prev.filter(
+                        (item) => item.requestId !== selectedRequest.requestId
+                    )
+                );
+                setIsModalOpen(false);
+                setSelectedRequest(null);
             }
-        } catch (err) {
+        } catch {
             // Error handling
         } finally {
             setIsDeleting(false);
@@ -122,19 +190,26 @@ export default function MyPitchRequestsPage() {
     // Filtered requests based on search query and status filter
     const filteredRequests = useMemo(() => {
         return requests.filter((item) => {
-            const title = (item.pitchTitle || "").toLowerCase();
-            const role = (item.role || "").toLowerCase();
-            const message = (item.message || "").toLowerCase();
+            const title = (item.pitchTitle || '').toLowerCase();
+            const role = (item.role || '').toLowerCase();
+            const message = (item.message || '').toLowerCase();
+            const requester = getRequesterInfo(item, session?.user);
             const query = searchQuery.toLowerCase();
 
-            const matchesSearch = title.includes(query) || role.includes(query) || message.includes(query);
+            const matchesSearch =
+                title.includes(query) ||
+                role.includes(query) ||
+                message.includes(query) ||
+                requester.name.toLowerCase().includes(query) ||
+                requester.email.toLowerCase().includes(query);
 
             const itemStatus = (item.status || 'PENDING').toUpperCase();
-            const matchesStatus = statusFilter === 'ALL' || itemStatus === statusFilter;
+            const matchesStatus =
+                statusFilter === 'ALL' || itemStatus === statusFilter;
 
             return matchesSearch && matchesStatus;
         });
-    }, [requests, searchQuery, statusFilter]);
+    }, [requests, searchQuery, statusFilter, session?.user]);
 
     // Paginated requests
     const totalPages = Math.ceil(filteredRequests.length / itemsPerPage);
@@ -149,19 +224,19 @@ export default function MyPitchRequestsPage() {
             case 'ACCEPTED':
             case 'APPROVED':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#B45309]/30 bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#92400E]">
                         <CheckCircle2 size={14} /> Accepted
                     </span>
                 );
             case 'REJECTED':
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#991B1B]/30 bg-[#FEF2F2] px-3 py-1 text-xs font-semibold text-[#991B1B]">
                         <XCircle size={14} /> Rejected
                     </span>
                 );
             default:
                 return (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D1D5DB] bg-[#F5F7FA] px-3 py-1 text-xs font-semibold text-[#4B5563]">
                         <Clock size={14} /> Pending
                     </span>
                 );
@@ -170,8 +245,8 @@ export default function MyPitchRequestsPage() {
 
     if (loading) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[400px] text-gray-400">
-                <Loader2 size={36} className="animate-spin text-indigo-500 mb-3" />
+            <div className="flex min-h-[400px] flex-col items-center justify-center bg-[#FFFFFF] text-[#4B5563]">
+                <Loader2 size={36} className="mb-3 animate-spin text-[#B45309]" />
                 <p className="text-sm">Fetching your requests...</p>
             </div>
         );
@@ -179,9 +254,13 @@ export default function MyPitchRequestsPage() {
 
     if (error) {
         return (
-            <div className="p-6 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-400 text-center max-w-xl mx-auto my-8">
-                <p className="mb-3">{error}</p>
-                <button onClick={fetchRequests} className="px-4 py-1.5 bg-rose-600 text-white rounded-lg text-sm hover:bg-rose-700 transition">
+            <div className="mx-auto my-8 max-w-xl rounded-2xl border border-[#991B1B]/30 bg-[#FEF2F2] p-6 text-center text-[#991B1B]">
+                <p className="mb-3 font-medium">{error}</p>
+                <button
+                    type="button"
+                    onClick={fetchRequests}
+                    className="rounded-xl bg-[#991B1B] px-4 py-1.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#7F1D1D]"
+                >
                     Retry
                 </button>
             </div>
@@ -189,114 +268,175 @@ export default function MyPitchRequestsPage() {
     }
 
     return (
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
-            <div className="border-b border-slate-800/80 pb-6 mb-6">
-                <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">My Pitch Requests</h1>
-                <p className="text-gray-400 text-sm mt-1">
+        <div className="mx-auto max-w-350 bg-[#FFFFFF] text-[#111827]">
+            <div className="mb-6 border-b border-[#E2E6EC] pb-6">
+                <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                    My Pitch <span className="text-[#B45309]">Requests</span>
+                </h1>
+                <p className="mt-1 text-sm text-[#4B5563]">
                     Manage and track all join requests you submitted to team pitches.
                 </p>
             </div>
 
             {/* Filter and Search Bar Container */}
-            <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-3 sm:p-4 mb-8 flex flex-col lg:flex-row items-center justify-between gap-4 shadow-lg">
-
+            <div className="mb-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-3 sm:p-4 lg:flex-row">
                 {/* Status Dropdown Filter */}
                 <div className="relative w-full lg:w-56">
-                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-indigo-400 pointer-events-none flex items-center gap-2">
+                    <div className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 items-center gap-2 text-[#B45309]">
                         <Filter size={16} />
                     </div>
                     <select
                         value={statusFilter}
                         onChange={handleStatusChange}
-                        className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-10 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition appearance-none cursor-pointer"
+                        className="w-full cursor-pointer appearance-none rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] py-2.5 pl-10 pr-10 text-xs font-medium text-[#111827] outline-none transition-colors focus:border-[#B45309]"
                     >
-                        <option value="ALL" className="bg-slate-900 text-white">ALL STATUS</option>
-                        <option value="PENDING" className="bg-slate-900 text-white">PENDING</option>
-                        <option value="ACCEPTED" className="bg-slate-900 text-white">ACCEPTED</option>
-                        <option value="REJECTED" className="bg-slate-900 text-white">REJECTED</option>
+                        <option value="ALL">ALL STATUS</option>
+                        <option value="PENDING">PENDING</option>
+                        <option value="ACCEPTED">ACCEPTED</option>
+                        <option value="REJECTED">REJECTED</option>
                     </select>
-                    <div className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                    <div className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]">
                         <ChevronDown size={16} />
                     </div>
                 </div>
 
                 {/* Search Input */}
                 <div className="relative w-full lg:w-80">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
+                    <Search
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+                        size={16}
+                    />
                     <input
                         type="text"
-                        placeholder="Search pitch, role or message..."
+                        placeholder="Search pitch, role, sender or message..."
                         value={searchQuery}
                         onChange={handleSearchChange}
-                        className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                        className="w-full rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] py-2.5 pl-10 pr-4 text-xs text-[#111827] placeholder-[#9CA3AF] outline-none transition-colors focus:border-[#B45309]"
                     />
                 </div>
             </div>
 
             {requests.length === 0 ? (
-                <div className="text-center py-16 bg-gray-900/50 border border-gray-800 rounded-2xl">
-                    <p className="text-gray-400 text-base mb-4">You have not submitted any pitch join requests yet.</p>
+                <div className="rounded-2xl border border-[#eaece2] bg-[#FAF8F5] py-16 text-center">
+                    <p className="mb-4 text-base text-[#4B5563]">
+                        You have not submitted any pitch join requests yet.
+                    </p>
                     <Link
                         href="/pitches"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm rounded-xl transition"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#B45309] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                     >
                         Browse Pitches <ExternalLink size={16} />
                     </Link>
                 </div>
             ) : filteredRequests.length === 0 ? (
-                <div className="text-center py-12 bg-gray-900/50 border border-gray-800 rounded-2xl">
-                    <p className="text-gray-400 text-sm">No matching pitch requests found.</p>
+                <div className="rounded-2xl border border-[#eaece2] bg-[#FAF8F5] py-12 text-center">
+                    <p className="text-sm text-[#4B5563]">
+                        No matching pitch requests found.
+                    </p>
                 </div>
             ) : (
                 <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {paginatedRequests.map((item) => (
-                            <div
-                                key={item.requestId}
-                                className="bg-gray-900/80 border border-gray-800 hover:border-gray-700 rounded-2xl p-5 flex flex-col justify-between transition-all shadow-lg hover:shadow-indigo-500/5"
-                            >
-                                <div>
-                                    <div className="flex items-center justify-between gap-2 mb-3">
-                                        <span className="px-2.5 py-1 bg-gray-800 text-gray-300 text-xs font-medium rounded-md uppercase tracking-wider">
-                                            {item.category || "General"}
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        {paginatedRequests.map((item) => {
+                            const requester = getRequesterInfo(item, session?.user);
+
+                            return (
+                                <div
+                                    key={item.requestId}
+                                    className={`flex flex-col justify-between overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-5 transition-colors hover:border-[#92400E] ${getTopBorderClass(
+                                        item.status
+                                    )}`}
+                                >
+                                    <div>
+                                        <div className="mb-3 flex items-center justify-between gap-2">
+                                            <span className="rounded-md border border-[#E2E6EC] bg-[#F5F7FA] px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#374151]">
+                                                {item.category || 'General'}
+                                            </span>
+                                            {renderStatusBadge(item.status)}
+                                        </div>
+
+                                        <Link
+                                            href={`/pitches/${item.pitchId}`}
+                                            className="group mb-2 flex items-center justify-between text-lg font-bold text-[#111827] transition-colors hover:text-[#B45309]"
+                                        >
+                                            <span className="line-clamp-1">
+                                                {item.pitchTitle}
+                                            </span>
+                                            <ExternalLink
+                                                size={16}
+                                                className="shrink-0 text-[#B45309] opacity-0 transition-opacity group-hover:opacity-100"
+                                            />
+                                        </Link>
+
+                                        <div className="mb-3 text-sm text-[#374151]">
+                                            <span className="text-[#6B7280]">
+                                                Requested Role:
+                                            </span>{' '}
+                                            <span className="font-semibold text-[#92400E]">
+                                                {item.role || 'Developer'}
+                                            </span>
+                                        </div>
+
+                                        {/* Sent By (Name & Email) */}
+                                        <div className="mb-3 space-y-1 rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] px-3 py-2 text-xs">
+                                            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                                Sent By
+                                            </p>
+                                            <div className="flex items-center gap-1.5 font-semibold text-[#111827]">
+                                                <User
+                                                    size={13}
+                                                    className="shrink-0 text-[#B45309]"
+                                                />
+                                                <span className="truncate">
+                                                    {requester.name}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 text-[#4B5563]">
+                                                <Mail
+                                                    size={13}
+                                                    className="shrink-0 text-[#6B7280]"
+                                                />
+                                                <span className="truncate">
+                                                    {requester.email}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="mb-4 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
+                                            <p className="mb-1 text-xs font-semibold text-[#6B7280]">
+                                                Message:
+                                            </p>
+                                            <p className="line-clamp-3 break-words text-xs italic text-[#374151]">
+                                                {item.message ||
+                                                    'No message provided.'}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center justify-between border-t border-[#E2E6EC] pt-3 text-xs text-[#6B7280]">
+                                        <span>
+                                            Applied on:{' '}
+                                            {item.createdAt
+                                                ? new Date(
+                                                      item.createdAt
+                                                  ).toLocaleDateString()
+                                                : 'N/A'}
                                         </span>
-                                        {renderStatusBadge(item.status)}
-                                    </div>
 
-                                    <Link
-                                        href={`/pitches/${item.pitchId}`}
-                                        className="group flex items-center justify-between text-lg font-semibold text-white hover:text-indigo-400 transition mb-2"
-                                    >
-                                        <span className="line-clamp-1">{item.pitchTitle}</span>
-                                        <ExternalLink size={16} className="opacity-0 group-hover:opacity-100 transition text-indigo-400" />
-                                    </Link>
-
-                                    <div className="text-sm text-gray-300 mb-3">
-                                        <span className="text-gray-500">Requested Role:</span>{' '}
-                                        <span className="font-medium text-indigo-300">{item.role || "Developer"}</span>
-                                    </div>
-
-                                    <div className="bg-gray-950/60 p-3 rounded-xl border border-gray-800/60 mb-4">
-                                        <p className="text-xs text-gray-500 mb-1 font-medium font-sans">Message:</p>
-                                        <p className="text-xs text-gray-300 line-clamp-3 italic">
-                                            {item.message || "No message provided."}
-                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleOpenDeleteModal(item)
+                                            }
+                                            className="rounded-lg p-2 text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                                            title="Cancel/Delete Request"
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
                                     </div>
                                 </div>
-
-                                <div className="pt-3 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-500">
-                                    <span>Applied on: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A"}</span>
-
-                                    <button
-                                        onClick={() => handleOpenDeleteModal(item)}
-                                        className="p-2 text-gray-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition"
-                                        title="Cancel/Delete Request"
-                                    >
-                                        <Trash2 size={16} />
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
 
                     <Pagination
@@ -308,35 +448,56 @@ export default function MyPitchRequestsPage() {
             )}
 
             {isModalOpen && selectedRequest && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
-                    <div className="bg-gray-900 border border-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-                        <div className="flex items-center gap-3 text-rose-500 mb-3">
-                            <div className="p-2 bg-rose-500/10 rounded-xl">
+                <div
+                    onClick={handleCloseModal}
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 text-[#111827]"
+                    >
+                        <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 top-0 h-1 bg-[#78350F]"
+                        />
+
+                        <div className="mb-3 flex items-center gap-3 pt-1">
+                            <div className="rounded-xl border border-[#991B1B]/30 bg-[#FEF2F2] p-2 text-[#991B1B]">
                                 <AlertTriangle size={24} />
                             </div>
-                            <h3 className="text-lg font-bold text-white">Withdraw Request?</h3>
+                            <h3 className="text-lg font-bold text-[#111827]">
+                                Withdraw Request?
+                            </h3>
                         </div>
 
-                        <p className="text-sm text-gray-400 mb-4">
-                            Are you sure you want to withdraw your join request for{' '}
-                            <span className="text-white font-medium">{selectedRequest.pitchTitle}</span>? This action cannot be undone.
+                        <p className="mb-4 text-sm text-[#4B5563]">
+                            Are you sure you want to withdraw your join request
+                            for{' '}
+                            <span className="font-semibold text-[#111827]">
+                                {selectedRequest.pitchTitle}
+                            </span>
+                            ? This action cannot be undone.
                         </p>
 
-                        <div className="flex items-center justify-end gap-3 mt-6">
+                        <div className="mt-6 flex items-center justify-end gap-3">
                             <button
+                                type="button"
                                 onClick={handleCloseModal}
                                 disabled={isDeleting}
-                                className="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl text-sm font-medium transition disabled:opacity-50"
+                                className="rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4] disabled:opacity-50"
                             >
                                 Cancel
                             </button>
                             <button
+                                type="button"
                                 onClick={handleDeleteConfirm}
                                 disabled={isDeleting}
-                                className="inline-flex items-center gap-2 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-medium transition disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-xl bg-[#991B1B] px-4 py-2 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#7F1D1D] disabled:opacity-50"
                             >
-                                {isDeleting && <Loader2 size={16} className="animate-spin" />}
-                                {isDeleting ? "Deleting..." : "Confirm Delete"}
+                                {isDeleting && (
+                                    <Loader2 size={16} className="animate-spin" />
+                                )}
+                                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
                             </button>
                         </div>
                     </div>

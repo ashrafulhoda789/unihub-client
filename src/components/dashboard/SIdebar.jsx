@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useSession, signOut } from "@/lib/auth-client";
 import {
     FolderGit2,
-    Kanban,
     User,
     Code2,
     GraduationCap,
@@ -20,7 +19,7 @@ import {
     ChevronRight,
     LayoutDashboard,
     FolderCheck,
-    Users
+    Users,
 } from "lucide-react";
 
 export default function Sidebar() {
@@ -57,12 +56,15 @@ export default function Sidebar() {
         { name: "Profile", href: "/dashboard/faculty/profile", icon: User },
     ];
 
-    const navItems = isAdmin ? adminNav : (isFaculty ? facultyNav : studentNav);
+    const navItems = isAdmin ? adminNav : isFaculty ? facultyNav : studentNav;
 
     const handleSignOut = async () => {
         await signOut({
             fetchOptions: {
                 onSuccess: () => {
+                    setIsMobileOpen(false);
+                    window.dispatchEvent(new Event("auth:changed"));
+                    router.refresh();
                     router.push("/auth/login");
                 },
             },
@@ -72,90 +74,124 @@ export default function Sidebar() {
     return (
         <>
             {/* Mobile & Tablet Top Navbar with Hamburger Toggle */}
-            <div className="lg:hidden sticky top-0 z-40 bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-                <Link href="/" className="flex items-center gap-2 font-bold text-lg text-white">
-                    <div className="p-1.5 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-                        <GraduationCap className="w-5 h-5" />
+            <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[#E2E6EC] bg-[#FFFFFF] px-4 py-3 lg:hidden">
+                <Link
+                    href="/"
+                    className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#111827]"
+                >
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E6EC] bg-[#FEF3C7] text-[#B45309]">
+                        <GraduationCap className="h-4 w-4" />
                     </div>
-                    <span>Uni<span className="text-indigo-400">Hub</span></span>
+                    <span>
+                        Uni<span className="text-[#B45309]">Hub</span>
+                    </span>
                 </Link>
 
                 <button
+                    type="button"
                     onClick={() => setIsMobileOpen(!isMobileOpen)}
-                    className="p-2 text-slate-400 hover:text-white rounded-lg bg-slate-800 border border-slate-700/60"
+                    aria-label="Toggle dashboard navigation"
+                    className="rounded-lg border border-[#D1D5DB] bg-[#F5F7FA] p-2 text-[#374151] transition-colors hover:bg-[#ECEFF4] hover:text-[#111827]"
                 >
-                    {isMobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+                    {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
                 </button>
             </div>
 
             {/* Mobile & Tablet Drawer Overlay Backdrop */}
             {isMobileOpen && (
                 <div
-                    className="fixed inset-0 z-40 bg-slate-950/80 backdrop-blur-sm lg:hidden"
+                    className="fixed inset-0 z-40 bg-[#111827]/40 lg:hidden"
                     onClick={() => setIsMobileOpen(false)}
                 />
             )}
 
             {/* Sidebar Container (Desktop Sticky + Mobile/Tablet Drawer) */}
             <aside
-                className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-slate-900 border-r border-slate-800 flex flex-col justify-between transition-transform duration-300 ease-in-out shrink-0 ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-                    }`}
+                className={`fixed top-0 left-0 z-50 flex h-screen w-64 shrink-0 flex-col justify-between border-r border-[#eaece2] bg-[#FAF8F5] text-[#111827] transition-transform duration-200 ease-in-out lg:sticky ${
+                    isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+                }`}
             >
-                <div>
+                <div className="relative overflow-y-auto">
+                    <span
+                        aria-hidden="true"
+                        className="block h-1 w-full bg-[#D97706]"
+                    />
+
                     {/* Brand Logo Header */}
-                    <div className="h-16 px-6 flex items-center gap-3 border-b border-slate-800/80">
-                        <Link href="/" className="flex items-center gap-2.5 font-bold text-xl text-white tracking-wide">
-                            <div className="p-2 rounded-xl bg-indigo-600/20 text-indigo-400 border border-indigo-500/30">
-                                <GraduationCap className="w-6 h-6" />
+                    <div className="flex h-16 items-center justify-between border-b border-[#E2E6EC] bg-[#FFFFFF] px-6">
+                        <Link
+                            href="/"
+                            className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#111827]"
+                        >
+                            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#FEF3C7] text-[#B45309]">
+                                <GraduationCap className="h-5 w-5" />
                             </div>
-                            <span>Uni<span className="text-indigo-400">Hub</span></span>
+                            <span>
+                                Uni<span className="text-[#B45309]">Hub</span>
+                            </span>
                         </Link>
                     </div>
 
                     {/* Role Badge Indicator */}
-                    <div className="px-6 py-4">
-                        <div className="px-3 py-2 bg-slate-950/60 border border-slate-800 rounded-xl flex items-center justify-between">
+                    <div className="px-4 py-4">
+                        <div className="flex items-center justify-between rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-2.5">
                             <div className="flex items-center gap-2">
                                 {isAdmin ? (
-                                    <ShieldCheck className="w-4 h-4 text-rose-400" />
+                                    <ShieldCheck className="h-4 w-4 text-[#991B1B]" />
                                 ) : isFaculty ? (
-                                    <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                                    <ShieldCheck className="h-4 w-4 text-[#92400E]" />
                                 ) : (
-                                    <UserCheck className="w-4 h-4 text-indigo-400" />
+                                    <UserCheck className="h-4 w-4 text-[#B45309]" />
                                 )}
-                                <span className="text-xs font-semibold text-slate-300 capitalize">
-                                    {isAdmin ? "Admin Portal" : (isFaculty ? "Faculty Portal" : "Student Portal")}
+                                <span className="text-xs font-semibold capitalize text-[#111827]">
+                                    {isAdmin
+                                        ? "Admin Portal"
+                                        : isFaculty
+                                          ? "Faculty Portal"
+                                          : "Student Portal"}
                                 </span>
                             </div>
-                            <span className="flex h-2 w-2 relative">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                            </span>
+                            <span
+                                title="Active session"
+                                className="h-2 w-2 rounded-full bg-[#B45309]"
+                            />
                         </div>
                     </div>
 
                     {/* Navigation Links */}
-                    <nav className="px-3 space-y-1">
+                    <nav className="space-y-1 px-3 pb-4">
                         {navItems.map((item) => {
                             const Icon = item.icon;
-                            // Check exact match for overview routes or startsWith for nested paths
-                            const isActive = pathname === item.href || (item.href !== "/dashboard/admin" && item.href !== "/dashboard/student" && item.href !== "/dashboard/faculty" && pathname.startsWith(item.href + "/"));
+                            const isRootDashboard =
+                                item.href === "/dashboard/admin" ||
+                                item.href === "/dashboard/student" ||
+                                item.href === "/dashboard/faculty";
+                            const isActive =
+                                pathname === item.href ||
+                                (!isRootDashboard && pathname?.startsWith(`${item.href}/`));
 
                             return (
                                 <Link
                                     key={item.name}
                                     href={item.href}
                                     onClick={() => setIsMobileOpen(false)}
-                                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all ${isActive
-                                            ? "bg-indigo-600/15 text-indigo-300 border border-indigo-500/30 shadow-sm"
-                                            : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
-                                        }`}
+                                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                                        isActive
+                                            ? "border border-[#B45309]/40 bg-[#FEF3C7] text-[#92400E]"
+                                            : "border border-transparent text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
+                                    }`}
                                 >
                                     <div className="flex items-center gap-3">
-                                        <Icon className={`w-4 h-4 ${isActive ? "text-indigo-400" : "text-slate-400"}`} />
+                                        <Icon
+                                            className={`h-4 w-4 ${
+                                                isActive ? "text-[#B45309]" : "text-[#6B7280]"
+                                            }`}
+                                        />
                                         <span>{item.name}</span>
                                     </div>
-                                    {isActive && <ChevronRight className="w-3.5 h-3.5 text-indigo-400" />}
+                                    {isActive && (
+                                        <ChevronRight className="h-3.5 w-3.5 text-[#B45309]" />
+                                    )}
                                 </Link>
                             );
                         })}
@@ -163,24 +199,30 @@ export default function Sidebar() {
                 </div>
 
                 {/* User Footer Profile & SignOut */}
-                <div className="p-3 border-t border-slate-800/80 bg-slate-900/50">
-                    <div className="p-2.5 rounded-xl bg-slate-950/50 border border-slate-800 flex items-center justify-between gap-2">
+                <div className="border-t border-[#E2E6EC] bg-[#FFFFFF] p-3">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2.5">
                         <div className="flex items-center gap-2.5 overflow-hidden">
-                            <div className="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-300 border border-indigo-500/30 flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E2E6EC] bg-[#FEF3C7] text-xs font-bold uppercase text-[#92400E]">
                                 {user?.name ? user.name[0] : "U"}
                             </div>
                             <div className="truncate">
-                                <p className="text-xs font-semibold text-white truncate">{user?.name || "User Account"}</p>
-                                <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+                                <p className="truncate text-xs font-bold text-[#111827]">
+                                    {user?.name || "User Account"}
+                                </p>
+                                <p className="truncate text-[10px] text-[#4B5563]">
+                                    {user?.email}
+                                </p>
                             </div>
                         </div>
 
                         <button
+                            type="button"
                             onClick={handleSignOut}
                             title="Sign Out"
-                            className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors shrink-0"
+                            aria-label="Sign Out"
+                            className="shrink-0 rounded-lg border border-transparent p-1.5 text-[#4B5563] transition-colors hover:border-[#E2E6EC] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                         >
-                            <LogOut className="w-4 h-4" />
+                            <LogOut className="h-4 w-4" />
                         </button>
                     </div>
                 </div>

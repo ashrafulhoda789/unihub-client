@@ -1,118 +1,139 @@
+/* eslint-disable react-hooks/preserve-manual-memoization */
 "use client";
 
+import { useMemo } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Calendar, User2 } from "lucide-react";
 
+const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+});
+
+function formatDate(dateString) {
+    if (!dateString) return "N/A";
+    const parsed = new Date(dateString);
+    if (Number.isNaN(parsed.getTime())) return "N/A";
+    return DATE_FORMATTER.format(parsed);
+}
+
 export default function PitchSidebar({ pitch, currentUserId }) {
-    // console.log("PitchSidebar currentUserId:", currentUserId, typeof currentUserId);
-
-    const formatDate = (dateString) => {
-        if (!dateString) return "N/A";
-        return new Date(dateString).toLocaleDateString("en-US", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-        });
-    };
-
-    const { data: session, isPending } = authClient.useSession();
-    // console.log("isPending:", isPending, "session:", session);
+    authClient.useSession();
 
     const status = pitch?.status || "ACTIVE";
+    const currentUserIdStr = currentUserId ? String(currentUserId) : "";
+    const members = useMemo(
+        () => (Array.isArray(pitch?.members) ? pitch.members : []),
+        [pitch?.members]
+    );
+
+    const formattedCreatedAt = useMemo(
+        () => formatDate(pitch?.createdAt),
+        [pitch?.createdAt]
+    );
+    const formattedExpiresAt = useMemo(
+        () => formatDate(pitch?.expiresAt),
+        [pitch?.expiresAt]
+    );
 
     return (
-        <div className="space-y-4">
+        <aside className="space-y-4 text-[#111827]">
             {/* 1. Project Header & Status Card */}
-            <div className="p-4 bg-[#0b1329]/80 border border-slate-800 rounded-xl space-y-3">
+            <div className="space-y-3 rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-4">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
                         Workspace
                     </span>
                     <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border flex items-center gap-1.5 ${status === "ACTIVE"
-                            ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                            : "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                            }`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                            status === "ACTIVE"
+                                ? "border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]"
+                                : "border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]"
+                        }`}
                     >
                         <span
-                            className={`w-1.5 h-1.5 rounded-full ${status === "ACTIVE"
-                                ? "bg-emerald-400 animate-pulse"
-                                : "bg-amber-400"
-                                }`}
-                        ></span>
+                            className={`h-1.5 w-1.5 rounded-full ${
+                                status === "ACTIVE"
+                                    ? "bg-[#B45309]"
+                                    : "bg-[#6B7280]"
+                            }`}
+                        />
                         {status}
                     </span>
                 </div>
-                <h2 className="text-sm font-bold text-slate-100 truncate">
+                <h2 className="truncate text-sm font-bold text-[#111827]">
                     {pitch?.title || "Untitled Project"}
                 </h2>
             </div>
 
             {/* 2. Timeline Card */}
-            <div className="p-4 bg-[#0b1329]/80 border border-slate-800 rounded-xl space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                    <span><Calendar className="w-4 h-4" /></span> Timeline
+            <div className="space-y-3 rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-4">
+                <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                    <Calendar className="h-4 w-4 text-[#B45309]" /> Timeline
                 </h3>
                 <div className="space-y-2 text-xs">
-                    <div className="flex items-center justify-between p-2 rounded-lg bg-[#060b19] border border-slate-800/80">
-                        <span className="text-slate-400">Created At</span>
-                        <span className="font-medium text-slate-200">
-                            {formatDate(pitch?.createdAt)}
+                    <div className="flex items-center justify-between rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] px-3 py-2">
+                        <span className="text-[#4B5563]">Created At</span>
+                        <span className="font-semibold text-[#111827]">
+                            {formattedCreatedAt}
                         </span>
                     </div>
-                    <div className="flex items-center justify-between p-2 rounded-lg bg-[#060b19] border border-slate-800/80">
-                        <span className="text-slate-400">Expires At</span>
-                        <span className="font-medium text-amber-300">
-                            {formatDate(pitch?.expiresAt)}
+                    <div className="flex items-center justify-between rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] px-3 py-2">
+                        <span className="text-[#4B5563]">Expires At</span>
+                        <span className="font-semibold text-[#92400E]">
+                            {formattedExpiresAt}
                         </span>
                     </div>
                 </div>
             </div>
 
             {/* 3. Team Members Card */}
-            <div className="p-4 bg-[#0b1329]/80 border border-slate-800 rounded-xl">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                    <span><User2 className="w-4 h-4" /></span> Members ({pitch?.members?.length || 0})
+            <div className="rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-4">
+                <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                    <User2 className="h-4 w-4 text-[#B45309]" /> Members (
+                    {members.length})
                 </h3>
 
-                {pitch?.members && pitch.members.length > 0 ? (
+                {members.length > 0 ? (
                     <div className="space-y-2.5">
-                        {pitch.members.map((member, idx) => {
-                            // Extract member ID cleanly
-                            const memberUserId = member.userId || member._id;
-
-                            // Strict string comparison
+                        {members.map((member, idx) => {
+                            const memberUserId =
+                                member.userId?._id || member.userId || member._id;
                             const isCurrentUser = Boolean(
-                                currentUserId &&
-                                memberUserId &&
-                                String(memberUserId) === String(currentUserId)
+                                currentUserIdStr &&
+                                    memberUserId &&
+                                    String(memberUserId) === currentUserIdStr
                             );
 
                             return (
                                 <div
                                     key={memberUserId || idx}
-                                    className="flex items-center space-x-3 p-2.5 rounded-lg bg-[#060b19] border border-slate-800/80 hover:border-slate-700 transition-colors"
+                                    className="flex items-center space-x-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2.5 transition-colors hover:border-[#92400E]"
                                 >
-                                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white text-xs font-bold shadow-md shrink-0">
-                                        {member.name ? member.name.charAt(0).toUpperCase() : "U"}
+                                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E2E6EC] bg-[#FEF3C7] text-xs font-bold text-[#92400E]">
+                                        {member.name
+                                            ? member.name.charAt(0).toUpperCase()
+                                            : "U"}
                                     </div>
 
-                                    <div className="overflow-hidden w-full">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <p className="text-xs font-medium text-slate-200 truncate">
+                                    <div className="w-full overflow-hidden">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <p className="truncate text-xs font-semibold text-[#111827]">
                                                 {member.name || "Team Member"}
                                             </p>
 
-                                            {/* (You) Badge */}
                                             {isCurrentUser && (
-                                                <span className="text-[10px] font-bold text-indigo-300 bg-indigo-950 border border-indigo-700/60 px-1.5 py-0.5 rounded shrink-0">
+                                                <span className="shrink-0 rounded border border-[#B45309]/30 bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#92400E]">
                                                     (You)
                                                 </span>
                                             )}
                                         </div>
 
-                                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950/60 text-indigo-300 border border-indigo-800/40 inline-block mt-1 truncate">
-                                            {member.roleInTeam || member.role || "Member"}
+                                        <span className="mt-1 inline-block max-w-full truncate rounded-full border border-[#E2E6EC] bg-[#FFFFFF] px-2 py-0.5 text-[10px] font-medium text-[#4B5563]">
+                                            {member.roleInTeam ||
+                                                member.role ||
+                                                "Member"}
                                         </span>
                                     </div>
                                 </div>
@@ -120,9 +141,11 @@ export default function PitchSidebar({ pitch, currentUserId }) {
                         })}
                     </div>
                 ) : (
-                    <p className="text-xs text-slate-500 italic">No members assigned yet.</p>
+                    <p className="text-xs italic text-[#6B7280]">
+                        No members assigned yet.
+                    </p>
                 )}
             </div>
-        </div>
+        </aside>
     );
 }

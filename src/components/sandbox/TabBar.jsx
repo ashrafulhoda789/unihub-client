@@ -2,9 +2,15 @@
 
 import { File, X } from "lucide-react";
 
-export default function TabBar({ files, openFileIds, activeFileId, onSelectFile, onCloseTab }) {
+export default function TabBar({
+    files,
+    openFileIds,
+    activeFileId,
+    onSelectFile,
+    onCloseTab,
+}) {
     return (
-        <div className="flex items-center bg-[#060b19] border-b border-slate-800 overflow-x-auto">
+        <div className="flex items-center overflow-x-auto border-b border-[#E2E6EC] bg-[#F5F7FA]">
             {openFileIds.map((fileId) => {
                 const file = files[fileId];
                 if (!file) return null;
@@ -14,21 +20,28 @@ export default function TabBar({ files, openFileIds, activeFileId, onSelectFile,
                     <div
                         key={fileId}
                         onClick={() => onSelectFile(fileId)}
-                        className={`flex items-center gap-2 px-3 py-2 text-xs border-r border-slate-800 cursor-pointer group select-none transition-colors ${isActive
-                                ? "bg-[#0b1329] text-indigo-400 font-medium border-t-2 border-t-indigo-500"
-                                : "text-slate-400 hover:bg-slate-900/50 hover:text-slate-200"
-                            }`}
+                        className={`group flex cursor-pointer select-none items-center gap-2 border-r border-[#E2E6EC] px-3 py-2 text-xs transition-colors ${
+                            isActive
+                                ? "border-t-2 border-t-[#B45309] bg-[#FFFFFF] font-semibold text-[#92400E]"
+                                : "text-[#4B5563] hover:bg-[#ECEFF4] hover:text-[#111827]"
+                        }`}
                     >
-                        <File className="w-3.5 h-3.5" />
-                        <span>{file.name}</span>
+                        <File
+                            className={`h-3.5 w-3.5 shrink-0 ${
+                                isActive ? "text-[#B45309]" : "text-[#6B7280]"
+                            }`}
+                        />
+                        <span className="whitespace-nowrap">{file.name}</span>
                         <button
+                            type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onCloseTab(fileId);
                             }}
-                            className="p-0.5 rounded hover:bg-slate-800 text-slate-500 hover:text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity"
+                            aria-label={`Close ${file.name}`}
+                            className="rounded p-0.5 text-[#6B7280] opacity-0 transition-opacity hover:bg-[#FEF3C7] hover:text-[#92400E] group-hover:opacity-100"
                         >
-                            <X className="w-3 h-3" />
+                            <X className="h-3 w-3" />
                         </button>
                     </div>
                 );

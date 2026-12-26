@@ -2,7 +2,13 @@
 
 import { useState, useMemo } from "react";
 import {
-    AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
+    AreaChart,
+    Area,
+    XAxis,
+    YAxis,
+    Tooltip,
+    ResponsiveContainer,
+    CartesianGrid,
 } from "recharts";
 import { TrendingUp } from "lucide-react";
 
@@ -17,24 +23,33 @@ export default function AdminGrowthAnalytics({ users = [], resources = [] }) {
         for (let i = daysCount - 1; i >= 0; i--) {
             const d = new Date();
             d.setDate(today.getDate() - i);
-            const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" }); // যেমন: "May 24"
+            const dateStr = d.toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+            });
             dataMap[dateStr] = { date: dateStr, users: 0, resources: 0 };
         }
 
-        users.forEach(user => {
+        users.forEach((user) => {
             const dateField = user.createdAt || user.created_at;
             if (dateField) {
-                const userDate = new Date(dateField).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                const userDate = new Date(dateField).toLocaleDateString(
+                    "en-US",
+                    { month: "short", day: "numeric" }
+                );
                 if (dataMap[userDate]) {
                     dataMap[userDate].users += 1;
                 }
             }
         });
 
-        resources.forEach(res => {
+        resources.forEach((res) => {
             const dateField = res.createdAt || res.created_at;
             if (dateField) {
-                const resDate = new Date(dateField).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                const resDate = new Date(dateField).toLocaleDateString(
+                    "en-US",
+                    { month: "short", day: "numeric" }
+                );
                 if (dataMap[resDate]) {
                     dataMap[resDate].resources += 1;
                 }
@@ -45,26 +60,38 @@ export default function AdminGrowthAnalytics({ users = [], resources = [] }) {
     }, [users, resources, timeRange]);
 
     return (
-        <div className="bg-[#0e1626] border border-slate-800/80 p-4 sm:p-6 rounded-2xl shadow-xl flex flex-col justify-between">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="flex flex-col justify-between rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-4 text-[#111827] sm:p-6">
+            <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
-                    <h2 className="text-sm sm:text-base font-semibold text-slate-200 flex items-center gap-2">
-                        <TrendingUp className="w-4.5 h-4.5 sm:w-5 sm:h-5 text-cyan-400" /> Platform Growth Analytics
+                    <h2 className="flex items-center gap-2 text-sm font-semibold text-[#111827] sm:text-base">
+                        <TrendingUp className="h-5 w-5 text-[#B45309]" /> Platform
+                        Growth Analytics
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                        Overview of user registrations and resource uploads over time.
+                    <p className="mt-0.5 text-xs text-[#4B5563]">
+                        Overview of user registrations and resource uploads over
+                        time.
                     </p>
                 </div>
-                <div className="flex items-center bg-[#0b101c] border border-slate-800 rounded-xl p-1 self-start sm:self-auto">
+                <div className="flex items-center self-start rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] p-1 sm:self-auto">
                     <button
+                        type="button"
                         onClick={() => setTimeRange("7days")}
-                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${timeRange === "7days" ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30" : "text-slate-400 hover:text-white"}`}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                            timeRange === "7days"
+                                ? "bg-[#B45309] text-[#FFFFFF]"
+                                : "text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
+                        }`}
                     >
                         Last 7 Days
                     </button>
                     <button
+                        type="button"
                         onClick={() => setTimeRange("30days")}
-                        className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${timeRange === "30days" ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30" : "text-slate-400 hover:text-white"}`}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
+                            timeRange === "30days"
+                                ? "bg-[#B45309] text-[#FFFFFF]"
+                                : "text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
+                        }`}
                     >
                         Last 30 Days
                     </button>
@@ -72,38 +99,69 @@ export default function AdminGrowthAnalytics({ users = [], resources = [] }) {
             </div>
 
             {/* Chart Container */}
-            <div className="h-72 w-full">
+            <div className="h-72 w-full rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2 sm:p-3">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <defs>
-                            <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
-                                <stop offset="95%" stopColor="#06b6d4" stopOpacity={0} />
-                            </linearGradient>
-                            <linearGradient id="colorResources" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#a855f7" stopOpacity={0.4} />
-                                <stop offset="95%" stopColor="#a855f7" stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                        <XAxis dataKey="date" stroke="#64748b" fontSize={11} tickLine={false} />
-                        <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
-                        <Tooltip
-                            contentStyle={{ backgroundColor: "#0b101c", borderColor: "#1e293b", borderRadius: "1rem", fontSize: "12px", color: "#f8fafc" }}
+                    <AreaChart
+                        data={chartData}
+                        margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    >
+                        <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="#E2E6EC"
+                            vertical={false}
                         />
-                        <Area type="monotone" dataKey="users" name="New Users" stroke="#06b6d4" strokeWidth={2} fillOpacity={1} fill="url(#colorUsers)" />
-                        <Area type="monotone" dataKey="resources" name="Resources" stroke="#a855f7" strokeWidth={2} fillOpacity={1} fill="url(#colorResources)" />
+                        <XAxis
+                            dataKey="date"
+                            stroke="#6B7280"
+                            fontSize={11}
+                            tickLine={false}
+                        />
+                        <YAxis
+                            stroke="#6B7280"
+                            fontSize={11}
+                            tickLine={false}
+                            allowDecimals={false}
+                        />
+                        <Tooltip
+                            contentStyle={{
+                                backgroundColor: "#FFFFFF",
+                                borderColor: "#D1D5DB",
+                                borderRadius: "0.75rem",
+                                fontSize: "12px",
+                                color: "#111827",
+                            }}
+                        />
+                        <Area
+                            type="monotone"
+                            dataKey="users"
+                            name="New Users"
+                            stroke="#B45309"
+                            strokeWidth={2}
+                            fill="#FEF3C7"
+                            fillOpacity={0.75}
+                        />
+                        <Area
+                            type="monotone"
+                            dataKey="resources"
+                            name="Resources"
+                            stroke="#78350F"
+                            strokeWidth={2}
+                            fill="#F5F7FA"
+                            fillOpacity={0.85}
+                        />
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
 
             {/* Chart Legend */}
-            <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-800/80 text-xs text-slate-400">
+            <div className="mt-4 flex items-center justify-center gap-6 border-t border-[#E2E6EC] pt-4 text-xs font-medium text-[#4B5563]">
                 <span className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-cyan-400"></span> New Users
+                    <span className="h-3 w-3 rounded-full bg-[#B45309]" /> New
+                    Users
                 </span>
                 <span className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-purple-500"></span> Uploaded Resources
+                    <span className="h-3 w-3 rounded-full bg-[#78350F]" />{" "}
+                    Uploaded Resources
                 </span>
             </div>
         </div>

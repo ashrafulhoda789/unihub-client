@@ -50,43 +50,37 @@ export default async function FeaturedPitchesSection() {
                 },
             ];
 
+    const cardSurfaces = [
+        "bg-[#FFFFFF]",
+        "bg-[#ECEFF4]",
+        "bg-[#FAF8F5]",
+    ];
+
+    const avatarSurfaces = [
+        "bg-[#FEF3C7] text-[#92400E] border-[#FFFFFF]",
+        "bg-[#FFFFFF] text-[#111827] border-[#ECEFF4]",
+        "bg-[#F5F7FA] text-[#78350F] border-[#FAF8F5]",
+    ];
+
     return (
-        <section className="relative overflow-hidden border-t border-slate-900 bg-slate-950 py-28 text-slate-100">
-
-            {/* Background */}
-            <div className="pointer-events-none absolute inset-0">
-                <div className="absolute left-[10%] top-[20%] h-[300px] w-[300px] rounded-full bg-indigo-600/10 blur-[140px]" />
-                <div className="absolute right-[10%] bottom-[15%] h-[300px] w-[300px] rounded-full bg-cyan-600/10 blur-[140px]" />
-
-                <div
-                    className="absolute inset-0 opacity-[0.025]"
-                    style={{
-                        backgroundImage:
-                            "linear-gradient(rgba(255,255,255,.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.8) 1px, transparent 1px)",
-                        backgroundSize: "45px 45px",
-                    }}
-                />
-            </div>
-
-            <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
+        <section className="border-t border-[var(--border-subtle)] bg-[var(--bg-root)] py-20 lg:py-24 text-[var(--text-primary)]">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 {/* Header */}
-                <div className="mb-16 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-
+                <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div>
-                        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-500/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-cyan-300">
-                            <Sparkles className="h-3.5 w-3.5" />
-                            Featured Innovations
+                        <div className="mb-3.5 inline-flex items-center gap-2 rounded-full bg-[var(--badge-highlight-bg)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--badge-highlight-text)]">
+                            <Sparkles className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                            <span>Featured Innovations</span>
                         </div>
 
-                        <h2 className="mb-4 text-3xl font-black tracking-tight text-white sm:text-5xl">
+                        <h2 className="mb-2.5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
                             Featured{" "}
-                            <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-indigo-700 bg-clip-text text-transparent">
+                            <span className="text-[var(--accent-primary)]">
                                 Project Pitches
                             </span>
                         </h2>
 
-                        <p className="max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">
+                        <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
                             Discover innovative academic projects and ideas
                             created by the UniHub community.
                         </p>
@@ -94,10 +88,13 @@ export default async function FeaturedPitchesSection() {
 
                     <Link
                         href="/pitches"
-                        className="group inline-flex items-center gap-2 self-start rounded-2xl border border-white/[0.08] bg-white/[0.03] px-5 py-3 text-sm font-bold text-slate-300 backdrop-blur-xl transition-all duration-300 hover:border-indigo-400/30 hover:bg-indigo-500/10 hover:text-white md:self-auto"
+                        className="group relative inline-flex shrink-0 items-center gap-2 self-start py-1 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--accent-primary)] md:self-auto"
                     >
-                        View All Pitches
-                        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        <span className="relative">
+                            View All Pitches
+                            <span className="absolute -bottom-0.5 left-0 h-[2px] w-0 bg-[var(--accent-primary)] transition-all duration-300 ease-out group-hover:w-full" />
+                        </span>
+                        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                     </Link>
                 </div>
 
@@ -107,145 +104,117 @@ export default async function FeaturedPitchesSection() {
                         const isApproved = pitch.status === "Approved";
                         const isCompleted = pitch.status === "Completed";
 
-                        const statusColor = isApproved
-                            ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/20"
+                        const statusStyle = isApproved
+                            ? "text-[#92400E] bg-[#FEF3C7] border-[#E2E6EC]"
                             : isCompleted
-                                ? "text-indigo-400 bg-indigo-400/10 border-indigo-400/20"
-                                : "text-amber-400 bg-amber-400/10 border-amber-400/20";
+                                ? "text-[#111827] bg-[#FFFFFF] border-[#D1D5DB]"
+                                : "text-[#991B1B] bg-[#FEF2F2] border-[#E2E6EC]";
 
                         const StatusIcon =
                             isApproved || isCompleted
                                 ? CheckCircle2
                                 : Clock;
 
-                        /* Member count */
-                        const memberCount =
-                            Array.isArray(pitch.members)
-                                ? pitch.members.length
-                                : Array.isArray(pitch.teamMembers)
-                                    ? pitch.teamMembers.length
-                                    : pitch.memberCount ||
-                                    pitch.membersCount ||
-                                    1;
+                        const memberCount = Array.isArray(pitch.members)
+                            ? pitch.members.length
+                            : Array.isArray(pitch.teamMembers)
+                                ? pitch.teamMembers.length
+                                : pitch.memberCount ||
+                                pitch.membersCount ||
+                                1;
+
+                        const surfaceClass =
+                            cardSurfaces[index % cardSurfaces.length];
+                        const avatarClass =
+                            avatarSurfaces[index % avatarSurfaces.length];
 
                         return (
-                            <div
+                            <article
                                 key={pitch._id || index}
-                                className="group relative overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#0d1422] p-[1px] transition-all duration-500 hover:-translate-y-2 hover:border-indigo-400/30 hover:shadow-2xl hover:shadow-indigo-500/10"
+                                className={`group flex h-full flex-col justify-between rounded-2xl border border-[var(--border-subtle)] hover:border-[var(--border-strong)] ${surfaceClass} p-6 transition-colors`}
                             >
-                                {/* Gradient */}
-                                <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 via-transparent to-cyan-500/10 opacity-60 transition-opacity duration-500 group-hover:opacity-100" />
-
-                                {/* Card */}
-                                <div className="relative flex min-h-[315px] flex-col overflow-hidden rounded-[27px] bg-[#0d1422]/95 p-7">
-
-                                    {/* Decorative glow */}
-                                    <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-indigo-500/10 blur-3xl transition-transform duration-700 group-hover:scale-150" />
-
-                                    {/* Top */}
-                                    <div className="relative mb-7 flex items-center justify-between">
-
-                                        {/* Category */}
-                                        <div className="inline-flex max-w-[65%] items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.03] px-3 py-1.5">
-                                            <Tag className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
-
-                                            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                <div>
+                                    {/* Top Metadata Row */}
+                                    <div className="flex items-center justify-between gap-2 pb-4 border-b border-[var(--border-subtle)]">
+                                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-section)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--badge-text)]">
+                                            <Tag className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
+                                            <span className="truncate">
                                                 {pitch.category || "General"}
                                             </span>
-                                        </div>
+                                        </span>
 
-                                        {/* Status */}
-                                        <div
-                                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold ${statusColor}`}
+                                        <span
+                                            className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold ${statusStyle}`}
                                         >
                                             <StatusIcon className="h-3.5 w-3.5" />
                                             {pitch.status || "Pending"}
+                                        </span>
+                                    </div>
+
+                                    {/* Icon + Title Stack */}
+                                    <div className="mt-5 flex items-start gap-3.5">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--badge-highlight-bg)] text-[var(--accent-primary)]">
+                                            <FolderGit2 className="h-5 w-5" />
                                         </div>
-                                    </div>
 
-                                    {/* Project Icon */}
-                                    <div className="relative mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-400/15 bg-gradient-to-br from-indigo-500/15 to-cyan-500/10 text-indigo-400 shadow-lg shadow-indigo-500/5 transition-all duration-500 group-hover:scale-110 group-hover:rotate-3">
-                                        <FolderGit2 className="h-6 w-6" />
-                                    </div>
-
-                                    {/* Title */}
-                                    <div className="relative">
-                                        <h3 className="line-clamp-2 text-xl font-black leading-7 tracking-tight text-white transition-colors duration-300 group-hover:text-indigo-300">
+                                        <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-[var(--text-primary)]">
                                             {pitch.title}
                                         </h3>
                                     </div>
+                                </div>
 
-                                    {/* Spacer */}
-                                    <div className="flex-1" />
+                                {/* Footer Row */}
+                                <div className="mt-6 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+                                    <div className="flex min-w-0 items-center gap-2.5">
+                                        <div className="flex -space-x-2 shrink-0">
+                                            {Array.from({
+                                                length: Math.min(memberCount, 4),
+                                            }).map((_, i) => (
+                                                <span
+                                                    key={i}
+                                                    className={`flex h-7 w-7 items-center justify-center rounded-full border-2 ${avatarClass}`}
+                                                >
+                                                    <Users className="h-3 w-3" />
+                                                </span>
+                                            ))}
 
-                                    {/* Bottom */}
-                                    <div className="relative mt-8 border-t border-white/[0.06] pt-5">
+                                            {memberCount > 4 && (
+                                                <span className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--bg-root)] bg-[var(--bg-section-alt)] text-[10px] font-bold text-[var(--text-secondary)]">
+                                                    +{memberCount - 4}
+                                                </span>
+                                            )}
+                                        </div>
 
-                                        <div className="flex items-center justify-between">
-
-                                            {/* Members */}
-                                            <div className="flex items-center gap-3">
-
-                                                {/* User icons */}
-                                                <div className="flex -space-x-2">
-                                                    {Array.from({
-                                                        length: Math.min(
-                                                            memberCount,
-                                                            5
-                                                        ),
-                                                    }).map((_, i) => (
-                                                        <div
-                                                            key={i}
-                                                            className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0d1422] bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 text-indigo-300"
-                                                        >
-                                                            <Users className="h-3.5 w-3.5" />
-                                                        </div>
-                                                    ))}
-
-                                                    {memberCount > 5 && (
-                                                        <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[#0d1422] bg-slate-800 text-[10px] font-bold text-slate-400">
-                                                            +{memberCount - 5}
-                                                        </div>
-                                                    )}
-                                                </div>
-
-                                                <div>
-                                                    <p className="text-xs font-bold text-slate-200">
-                                                        {memberCount}{" "}
-                                                        {memberCount === 1
-                                                            ? "Member"
-                                                            : "Members"}
-                                                    </p>
-
-                                                    <p className="text-[10px] text-slate-600">
-                                                        Project Team
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            {/* Details */}
-                                            <Link
-                                                href={`/pitches/${pitch._id || "#"}`}
-                                                className="group/link flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-xs font-bold text-indigo-400 transition-all duration-300 hover:border-indigo-400/20 hover:bg-indigo-500/10 hover:text-indigo-300"
-                                            >
-                                                Details
-                                                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/link:translate-x-1" />
-                                            </Link>
+                                        <div className="min-w-0 leading-tight">
+                                            <p className="truncate text-xs font-semibold text-[var(--text-primary)] tabular-nums">
+                                                {memberCount}{" "}
+                                                {memberCount === 1
+                                                    ? "Member"
+                                                    : "Members"}
+                                            </p>
+                                            <p className="truncate text-[11px] text-[var(--text-secondary)]">
+                                                Project Team
+                                            </p>
                                         </div>
                                     </div>
 
-                                    {/* Shine animation */}
-                                    <div className="pointer-events-none absolute -left-40 top-0 h-full w-24 rotate-12 bg-white/[0.04] blur-xl transition-all duration-1000 group-hover:left-[120%]" />
+                                    <Link
+                                        href={`/pitches/${pitch._id || "#"}`}
+                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-contrast)] transition-colors hover:bg-[var(--accent-primary-hover)]"
+                                    >
+                                        <span>Details</span>
+                                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                                    </Link>
                                 </div>
-                            </div>
+                            </article>
                         );
                     })}
                 </div>
 
-                {/* Bottom indicator */}
-                <div className="mt-10 flex justify-center">
-                    <div className="flex items-center gap-2 rounded-full border border-white/[0.06] bg-white/[0.02] px-4 py-2 text-[11px] font-medium text-slate-600">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400" />
+                {/* Bottom Status */}
+                <div className="mt-9 flex justify-center">
+                    <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-section)] px-4 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" />
                         Showing the latest featured innovations
                     </div>
                 </div>

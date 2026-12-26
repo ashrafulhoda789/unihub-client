@@ -11,7 +11,7 @@ import {
     X,
     Layers,
     User,
-    Calendar
+    Calendar,
 } from 'lucide-react';
 import { getSingleClassroomResource } from '@/lib/api/classroom';
 
@@ -25,27 +25,37 @@ export default function ClassroomResourceDetail({ params }) {
     const [previewFile, setPreviewFile] = useState(null);
 
     useEffect(() => {
+        let active = true;
+
         const fetchResourceDetail = async () => {
             setLoading(true);
             try {
                 const res = await getSingleClassroomResource(id);
                 const data = res?.data || res;
+                if (!active) return;
+
                 if (data) {
                     setResource(data);
+                    setError(null);
                 } else {
                     setError('Resource not found.');
                 }
             } catch (err) {
-                console.error("Failed to fetch resource detail:", err);
+                if (!active) return;
+                console.error('Failed to fetch resource detail:', err);
                 setError('Failed to load resource details.');
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
 
         if (id) {
             fetchResourceDetail();
         }
+
+        return () => {
+            active = false;
+        };
     }, [id]);
 
     const getFilesList = () => {
@@ -53,21 +63,26 @@ export default function ClassroomResourceDetail({ params }) {
 
         if (Array.isArray(resource.resources) && resource.resources.length > 0) {
             return resource.resources.map((file, idx) => ({
-                name: file.name || file.title || `${resource.title} - File ${idx + 1}`,
+                name:
+                    file.name ||
+                    file.title ||
+                    `${resource.title} - File ${idx + 1}`,
                 url: file.url || file.fileUrl || file.link,
                 size: file.size || 'Standard',
-                type: file.type || resource.documentType || 'PDF'
+                type: file.type || resource.documentType || 'PDF',
             }));
         }
 
         const singleUrl = resource.fileUrl || resource.link;
         if (singleUrl) {
-            return [{
-                name: resource.fileName || resource.title || 'Document File',
-                url: singleUrl,
-                size: resource.size || 'Standard',
-                type: resource.documentType || 'PDF'
-            }];
+            return [
+                {
+                    name: resource.fileName || resource.title || 'Document File',
+                    url: singleUrl,
+                    size: resource.size || 'Standard',
+                    type: resource.documentType || 'PDF',
+                },
+            ];
         }
 
         return [];
@@ -77,22 +92,31 @@ export default function ClassroomResourceDetail({ params }) {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#070c18] flex items-center justify-center text-indigo-400 animate-pulse font-medium">
-                Loading resource details...
+            <div className="min-h-screen bg-[#FFFFFF] px-4 py-10 text-[#111827] sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-4xl space-y-6">
+                    <div className="h-6 w-40 rounded-lg bg-[#F5F7FA]" />
+                    <div className="h-72 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-8" />
+                </div>
             </div>
         );
     }
 
     if (error || !resource) {
         return (
-            <div className="min-h-screen bg-[#070c18] text-slate-100 flex flex-col items-center justify-center p-6">
-                <div className="bg-[#0d1527] border border-slate-800 p-8 rounded-2xl text-center max-w-md w-full shadow-xl">
-                    <p className="text-red-400 font-semibold mb-4">{error || 'Resource not found.'}</p>
+            <div className="flex min-h-screen flex-col items-center justify-center bg-[#FFFFFF] p-6 text-[#111827]">
+                <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-8 text-center">
+                    <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-0 h-1 bg-[#78350F]"
+                    />
+                    <p className="mb-5 rounded-xl border border-[#E2E6EC] bg-[#FEF2F2] p-3 text-sm font-semibold text-[#991B1B]">
+                        {error || 'Resource not found.'}
+                    </p>
                     <Link
                         href="/classroom"
-                        className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition"
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#B45309] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                     >
-                        <ArrowLeft size={14} /> Back to Classroom
+                        <ArrowLeft className="h-4 w-4" /> Back to Classroom
                     </Link>
                 </div>
             </div>
@@ -100,126 +124,160 @@ export default function ClassroomResourceDetail({ params }) {
     }
 
     return (
-        <div className="min-h-screen bg-[#070c18] text-slate-100 py-6 px-3 sm:px-6 lg:px-8">
-            <div className="max-w-4xl mx-auto space-y-6">
-
+        <div className="min-h-screen bg-[#FFFFFF] px-3 py-8 text-[#111827] sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-4xl space-y-6">
                 {/* Navigation Back */}
                 <Link
                     href="/classroom"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-indigo-400 transition"
+                    className="group inline-flex items-center gap-1.5 rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] px-3.5 py-2 text-xs font-semibold text-[#374151] transition-colors hover:border-[#B45309]/40 hover:bg-[#FEF3C7]/60 hover:text-[#92400E]"
                 >
-                    <ArrowLeft size={14} /> Back to Classroom
+                    <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
+                    Back to Classroom
                 </Link>
 
                 {/* Main Content Card */}
-                <div className="bg-[#0d1527] backdrop-blur-md rounded-3xl border border-slate-800 shadow-2xl p-5 sm:p-8 space-y-6">
+                <article className="relative space-y-6 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-5 sm:p-8">
+                    <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 top-0 h-1 bg-[#D97706]"
+                    />
 
                     {/* Header Badges */}
-                    <div className="flex flex-wrap justify-between items-center gap-3">
-                        <div className="flex items-center gap-2">
-                            <span className="px-3 py-1 text-xs font-bold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/25 uppercase tracking-wider">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#92400E]">
                                 {resource.department || 'CSE'}
                             </span>
-                            <span className="px-3 py-1 text-xs font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase tracking-wider">
-                                {resource.semester ? `${resource.semester} Semester` : 'General'}
+                            <span className="rounded-md border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#374151]">
+                                {resource.semester
+                                    ? `${resource.semester} Semester`
+                                    : 'General'}
                             </span>
                         </div>
-                        <span className="text-xs font-semibold text-indigo-400/80 uppercase tracking-widest bg-indigo-950/40 px-3 py-1 rounded-full border border-indigo-900/50">
-                            {resource.classroomCategory || resource.category || resource.documentType || 'Resource'}
+                        <span className="rounded-md border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[#92400E]">
+                            {resource.classroomCategory ||
+                                resource.category ||
+                                resource.documentType ||
+                                'Resource'}
                         </span>
                     </div>
 
                     {/* Title & Course Info */}
                     <div className="space-y-2">
-                        <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight">
+                        <h1 className="text-xl font-bold tracking-tight text-[#111827] sm:text-3xl">
                             {resource.title}
                         </h1>
                         {resource.courseName && (
-                            <p className="text-xs sm:text-sm font-semibold text-indigo-400 flex items-center gap-1.5">
-                                <BookOpen size={16} /> {resource.courseName} {resource.courseId ? `(${resource.courseId})` : ''}
+                            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#92400E] sm:text-sm">
+                                <BookOpen className="h-4 w-4 text-[#B45309]" />
+                                {resource.courseName}{' '}
+                                {resource.courseId ? (
+                                    <span className="rounded bg-[#FFFFFF] px-2 py-0.5 font-mono text-xs text-[#374151] border border-[#E2E6EC]">
+                                        {resource.courseId}
+                                    </span>
+                                ) : null}
                             </p>
                         )}
                     </div>
 
                     {/* Description Section */}
                     {resource.description && (
-                        <div className="border-t border-slate-800/80 pt-4">
-                            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Description</h3>
-                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+                        <div className="border-t border-[#E2E6EC] pt-5">
+                            <h2 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                                Description
+                            </h2>
+                            <p className="whitespace-pre-line rounded-xl border-l-4 border-[#B45309] bg-[#FFFFFF] p-4 text-xs leading-relaxed text-[#374151] sm:text-sm">
                                 {resource.description}
                             </p>
                         </div>
                     )}
 
                     {/* Additional Metadata Grid */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-b border-slate-800/80 py-4 text-xs">
-                        <div>
-                            <span className="text-slate-500 block mb-1">Uploaded By</span>
-                            <span className="font-semibold text-slate-200 flex items-center gap-1 truncate">
-                                <User size={12} className="text-indigo-400 shrink-0" /> {resource.uploadedBy || 'Admin'}
+                    <div className="grid grid-cols-1 gap-3 border-y border-[#E2E6EC] py-4 text-xs sm:grid-cols-3">
+                        <div className="rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                            <span className="mb-1 block text-[#6B7280]">
+                                Uploaded By
+                            </span>
+                            <span className="flex items-center gap-1.5 truncate font-bold text-[#111827]">
+                                <User className="h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+                                {resource.uploadedBy || 'Admin'}
                             </span>
                         </div>
-                        <div>
-                            <span className="text-slate-500 block mb-1">Total Files</span>
-                            <span className="font-semibold text-slate-200">{files.length} Attachment(s)</span>
+                        <div className="rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                            <span className="mb-1 block text-[#6B7280]">
+                                Total Files
+                            </span>
+                            <span className="font-bold text-[#111827] tabular-nums">
+                                {files.length} Attachment(s)
+                            </span>
                         </div>
-                        <div>
-                            <span className="text-slate-500 block mb-1">Uploaded On</span>
-                            <span className="font-semibold text-slate-200 flex items-center gap-1">
-                                <Calendar size={12} className="text-indigo-400 shrink-0" />
-                                {resource.createdAt ? new Date(resource.createdAt).toLocaleDateString() : 'Recent'}
+                        <div className="rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                            <span className="mb-1 block text-[#6B7280]">
+                                Uploaded On
+                            </span>
+                            <span className="flex items-center gap-1.5 font-bold text-[#111827]">
+                                <Calendar className="h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+                                {resource.createdAt
+                                    ? new Date(
+                                          resource.createdAt
+                                      ).toLocaleDateString()
+                                    : 'Recent'}
                             </span>
                         </div>
                     </div>
 
-                    {/* Attached Files List - Optimized for Small Devices */}
-                    <div className="space-y-3 pt-2">
-                        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                            <Layers size={14} className="text-indigo-400" /> Attached Documents ({files.length})
-                        </h3>
+                    {/* Attached Files List */}
+                    <div className="space-y-3 pt-1">
+                        <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                            <Layers className="h-4 w-4 text-[#B45309]" />
+                            Attached Documents ({files.length})
+                        </h2>
 
                         {files.length === 0 ? (
-                            <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 text-xs text-slate-400">
+                            <div className="rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-4 text-xs text-[#6B7280]">
                                 No specific file attachments found in this record.
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 gap-3">
                                 {files.map((file, idx) => (
                                     <div
-                                        key={idx}
-                                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-indigo-500/40 transition-all group"
+                                        key={`${file.name}-${idx}`}
+                                        className="group flex flex-col justify-between gap-4 rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] p-4 transition-colors hover:border-[#92400E] sm:flex-row sm:items-center"
                                     >
                                         {/* File Info */}
                                         <div className="flex items-center gap-3 overflow-hidden">
-                                            <div className="p-2.5 rounded-xl bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 shrink-0">
-                                                <FileText size={20} />
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#FEF3C7] text-[#B45309]">
+                                                <FileText className="h-5 w-5" />
                                             </div>
                                             <div className="overflow-hidden">
-                                                <p className="text-xs sm:text-sm font-semibold text-slate-200 truncate group-hover:text-indigo-300 transition">
+                                                <p className="truncate text-xs font-bold text-[#111827] transition-colors group-hover:text-[#B45309] sm:text-sm">
                                                     {file.name}
                                                 </p>
-                                                <p className="text-[10px] sm:text-[11px] text-slate-500 uppercase">
+                                                <p className="text-[10px] font-medium uppercase text-[#6B7280] sm:text-[11px]">
                                                     {file.type} • {file.size}
                                                 </p>
                                             </div>
                                         </div>
 
-                                        {/* Action Buttons (Stacked on mobile, row on desktop) */}
-                                        <div className="flex items-center gap-2 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-0 border-slate-800/60">
+                                        {/* Action Buttons */}
+                                        <div className="flex w-full items-center justify-end gap-2 border-t border-[#E2E6EC] pt-2.5 sm:w-auto sm:border-0 sm:pt-0">
                                             <button
+                                                type="button"
                                                 onClick={() => setPreviewFile(file)}
-                                                className="flex-1 sm:flex-initial px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-indigo-300 rounded-xl transition flex items-center justify-center gap-1.5 border border-slate-700"
+                                                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3.5 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4] hover:text-[#111827] sm:flex-initial"
                                             >
-                                                <Eye size={14} /> Preview
+                                                <Eye className="h-3.5 w-3.5 text-[#B45309]" />
+                                                Preview
                                             </button>
                                             {file.url && (
                                                 <a
                                                     href={file.url}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="flex-1 sm:flex-initial px-3.5 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20"
+                                                    className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#B45309] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] sm:flex-initial"
                                                 >
-                                                    <Download size={14} /> Download
+                                                    <Download className="h-3.5 w-3.5" />
+                                                    Download
                                                 </a>
                                             )}
                                         </div>
@@ -228,54 +286,65 @@ export default function ClassroomResourceDetail({ params }) {
                             </div>
                         )}
                     </div>
-
-                </div>
+                </article>
             </div>
 
             {/* Interactive Preview Modal */}
             {previewFile && (
-                <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
-                    <div className="bg-[#0d1527] border border-slate-800 w-full max-w-4xl h-[90vh] sm:h-[85vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-2 sm:p-6">
+                    <div className="relative flex h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] sm:h-[85vh]">
+                        <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 top-0 h-1 "
+                        />
 
                         {/* Modal Header */}
-                        <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/60 gap-2">
-                            <div className="flex items-center gap-2 overflow-hidden">
-                                <FileText className="text-indigo-400 shrink-0" size={16} />
-                                <h3 className="text-xs sm:text-sm font-bold text-white truncate">{previewFile.name}</h3>
+                        <div className="flex items-center justify-between gap-2 border-b border-[#E2E6EC] bg-[#F5F7FA] px-4 py-3 sm:px-6 sm:py-4">
+                            <div className="flex items-center gap-2 overflow-hidden pt-0.5">
+                                <FileText className="h-4 w-4 shrink-0 text-[#B45309]" />
+                                <h3 className="truncate text-xs font-bold text-[#111827] sm:text-sm">
+                                    {previewFile.name}
+                                </h3>
                             </div>
-                            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                            <div className="flex shrink-0 items-center gap-1.5 pt-0.5 sm:gap-2">
                                 {previewFile.url && (
                                     <a
                                         href={previewFile.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="px-3 py-1.5 text-[11px] sm:text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl transition flex items-center gap-1"
+                                        className="inline-flex items-center gap-1 rounded-xl bg-[#B45309] px-3 py-1.5 text-[11px] font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] sm:text-xs"
                                     >
-                                        <Download size={13} /> <span className="hidden xs:inline">Download</span>
+                                        <Download className="h-3.5 w-3.5" />
+                                        <span className="hidden sm:inline">
+                                            Download
+                                        </span>
                                     </a>
                                 )}
                                 <button
+                                    type="button"
                                     onClick={() => setPreviewFile(null)}
-                                    className="p-1.5 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition"
+                                    aria-label="Close preview"
+                                    className="rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] p-1.5 text-[#4B5563] transition-colors hover:bg-[#ECEFF4] hover:text-[#111827]"
                                 >
-                                    <X size={18} />
+                                    <X className="h-4 w-4" />
                                 </button>
                             </div>
                         </div>
 
                         {/* Modal Body / Iframe */}
-                        <div className="flex-1 bg-slate-950/55 relative flex items-center justify-center">
+                        <div className="relative flex flex-1 items-center justify-center bg-[#F5F7FA]">
                             {previewFile.url ? (
                                 <iframe
                                     src={previewFile.url}
                                     title={previewFile.name}
-                                    className="w-full h-full border-0"
+                                    className="h-full w-full border-0 bg-[#FFFFFF]"
                                 />
                             ) : (
-                                <div className="text-slate-400 text-xs">Preview link not available for this file.</div>
+                                <div className="text-xs text-[#6B7280]">
+                                    Preview link not available for this file.
+                                </div>
                             )}
                         </div>
-
                     </div>
                 </div>
             )}

@@ -3,9 +3,22 @@
 import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import {
-    ArrowLeft, FileText, ExternalLink, BookOpen, Clock, Building,
-    GraduationCap, Download, Share2, Eye, UserCheck, CheckCircle2,
-    FileCheck, Bookmark, HelpCircle, Layers
+    ArrowLeft,
+    FileText,
+    ExternalLink,
+    BookOpen,
+    Clock,
+    Building,
+    GraduationCap,
+    Download,
+    Share2,
+    Eye,
+    UserCheck,
+    CheckCircle2,
+    FileCheck,
+    Bookmark,
+    HelpCircle,
+    Layers,
 } from 'lucide-react';
 import { getSingleCurriculum } from '@/lib/api/curriculum';
 
@@ -15,192 +28,280 @@ export default function CourseDetailPage({ params }) {
 
     const [course, setCourse] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [bookmarked, setBookmarked] = useState(false);
+    const [copied, setCopied] = useState(false);
 
     useEffect(() => {
+        let active = true;
+
         const fetchCourseDetail = async () => {
             try {
                 setLoading(true);
                 const res = await getSingleCurriculum(id);
-                if (res?.data) {
+                if (active && res?.data) {
                     setCourse(res.data);
                 }
             } catch (error) {
-                console.error("Failed to load course details:", error);
+                if (active) {
+                    console.error('Failed to load course details:', error);
+                }
             } finally {
-                setLoading(false);
+                if (active) setLoading(false);
             }
         };
 
         if (id) fetchCourseDetail();
+        return () => {
+            active = false;
+        };
     }, [id]);
+
+    const handleShare = async () => {
+        try {
+            if (typeof window !== 'undefined' && navigator.clipboard) {
+                await navigator.clipboard.writeText(window.location.href);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            }
+        } catch (err) {
+            console.error('Failed to copy link:', err);
+        }
+    };
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#070c18] text-slate-400 flex items-center justify-center font-medium animate-pulse">
-                Loading curriculum details...
+            <div className="min-h-screen bg-[#FFFFFF] px-4 py-10 text-[#111827] sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl space-y-6">
+                    <div className="h-10 w-44 rounded-xl border border-[#E2E6EC] bg-[#F5F7FA]" />
+                    <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+                        <div className="space-y-6 lg:col-span-2">
+                            <div className="h-56 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-8" />
+                            <div className="h-64 rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] p-8" />
+                        </div>
+                        <div className="space-y-6">
+                            <div className="h-44 rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] p-6" />
+                            <div className="h-56 rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] p-6" />
+                        </div>
+                    </div>
+                </div>
             </div>
         );
     }
 
     if (!course) {
         return (
-            <div className="min-h-screen bg-[#070c18] text-slate-100 flex flex-col items-center justify-center p-6 text-center">
-                <h2 className="text-2xl font-bold mb-2">Resource Not Found</h2>
-                <p className="text-slate-400 text-sm mb-6">The curriculum resource you are looking for does not exist or has been removed.</p>
-                <Link href="/curriculum" className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-all">
-                    Back to Curriculum
-                </Link>
+            <div className="flex min-h-screen flex-col items-center justify-center bg-[#FFFFFF] px-4 text-center text-[#111827]">
+                <div className="w-full max-w-md rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-8">
+                    <h2 className="mb-2 text-2xl font-bold tracking-tight text-[#111827]">
+                        Resource Not Found
+                    </h2>
+                    <p className="mb-6 text-sm text-[#4B5563]">
+                        The curriculum resource you are looking for does not exist or has been removed.
+                    </p>
+                    <Link
+                        href="/resources"
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#B45309] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
+                    >
+                        <ArrowLeft className="h-4 w-4" /> Back to Curriculum
+                    </Link>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-[#070c18] text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto space-y-6">
-
+        <div className="min-h-screen bg-[#FFFFFF] px-4 py-10 text-[#111827] sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-7xl space-y-6">
                 {/* Navigation Bar */}
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <Link
                         href="/resources"
-                        className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-sm font-medium transition-colors bg-slate-900/60 border border-slate-800 px-4 py-2 rounded-xl"
+                        className="group inline-flex items-center gap-2 rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:border-[#B45309]/40 hover:bg-[#FEF3C7]/60 hover:text-[#92400E]"
                     >
-                        <ArrowLeft size={16} /> Back to Curriculum
+                        <ArrowLeft className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
+                        Back to Curriculum
                     </Link>
-                    <div className="flex gap-2">
-                        <button className="p-2.5 bg-slate-900/60 hover:bg-slate-800 text-slate-300 rounded-xl border border-slate-800 transition-colors" title="Bookmark">
-                            <Bookmark size={18} />
+
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setBookmarked((prev) => !prev)}
+                            title={bookmarked ? 'Bookmarked' : 'Bookmark'}
+                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                                bookmarked
+                                    ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
+                                    : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#374151] hover:bg-[#F5F7FA]'
+                            }`}
+                        >
+                            <Bookmark className="h-4 w-4" />
+                            <span className="hidden sm:inline">
+                                {bookmarked ? 'Saved' : 'Save'}
+                            </span>
                         </button>
-                        <button className="p-2.5 bg-slate-900/60 hover:bg-slate-800 text-slate-300 rounded-xl border border-slate-800 transition-colors" title="Share">
-                            <Share2 size={18} />
+                        <button
+                            type="button"
+                            onClick={handleShare}
+                            title="Share link"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-2 text-xs font-semibold text-[#374151] transition-colors hover:bg-[#F5F7FA]"
+                        >
+                            <Share2 className="h-4 w-4" />
+                            <span className="hidden sm:inline">
+                                {copied ? 'Copied' : 'Share'}
+                            </span>
                         </button>
                     </div>
                 </div>
 
                 {/* Main Grid: Left Content (2 cols) & Right Sidebar (1 col) */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-
+                <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
                     {/* Left Column: Core Curriculum Information */}
-                    <div className="lg:col-span-2 space-y-6">
-
+                    <div className="space-y-6 lg:col-span-2">
                         {/* Header Banner */}
-                        <div className="bg-[#0d1527]/90 backdrop-blur-md rounded-2xl border border-slate-800 p-6 sm:p-8 shadow-xl space-y-4 relative overflow-hidden">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                        <article className="relative space-y-4 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-6 sm:p-8">
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-x-0 top-0 h-1 bg-[#D97706]"
+                            />
 
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <span className="px-3 py-1 bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold rounded-full uppercase tracking-wider">
+                            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                                <span className="rounded-md border border-[#E2E6EC] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#92400E]">
                                     {course.documentType || 'PDF'}
                                 </span>
-                                <span className="px-3 py-1 bg-slate-800 text-slate-300 text-xs font-semibold rounded-full uppercase">
+                                <span className="rounded-md border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold uppercase text-[#374151]">
                                     {course.semester} Semester
                                 </span>
-                                <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold rounded-full flex items-center gap-1">
-                                    <UserCheck size={12} /> Verified Material
+                                <span className="inline-flex items-center gap-1 rounded-md border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#92400E]">
+                                    <UserCheck className="h-3.5 w-3.5 text-[#B45309]" />
+                                    Verified Material
                                 </span>
                             </div>
 
-                            <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                            <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-4xl sm:leading-tight">
                                 {course.title}
                             </h1>
 
-                            <div className="flex items-center gap-3 pt-2 text-indigo-400 font-medium text-sm">
+                            <div className="flex flex-wrap items-center gap-3 pt-1 text-sm font-semibold text-[#92400E]">
                                 <span>{course.courseName}</span>
-                                <span className="text-slate-600">•</span>
-                                <span className="bg-slate-800/80 px-2.5 py-0.5 rounded text-slate-300 font-mono text-xs">{course.courseId}</span>
+                                <span className="text-[#9CA3AF]">•</span>
+                                <span className="rounded-md border border-[#E2E6EC] bg-[#FFFFFF] px-2.5 py-0.5 font-mono text-xs text-[#111827]">
+                                    {course.courseId}
+                                </span>
                             </div>
-                        </div>
+                        </article>
 
                         {/* Description & Learning Topics */}
-                        <div className="bg-[#0d1527]/90 backdrop-blur-md rounded-2xl border border-slate-800 p-6 shadow-xl space-y-6">
+                        <section className="space-y-6 rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 sm:p-8">
                             <div>
-                                <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-3">
-                                    <BookOpen size={16} className="text-indigo-400" /> Resource Overview
-                                </h3>
-                                <p className="text-sm text-slate-300 leading-relaxed bg-slate-900/50 p-4 rounded-xl border border-slate-800/80 whitespace-pre-line">
-                                    {course.description || "This resource contains detailed academic content and guidelines for this course."}
+                                <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#111827]">
+                                    <BookOpen className="h-4 w-4 text-[#B45309]" />
+                                    Resource Overview
+                                </h2>
+                                <p className="whitespace-pre-line rounded-xl border-l-4 border-[#B45309] bg-[#F5F7FA] p-4 text-sm leading-relaxed text-[#374151]">
+                                    {course.description ||
+                                        'This resource contains detailed academic content and guidelines for this course.'}
                                 </p>
                             </div>
 
                             {/* Dynamic Core Topics / Highlights Checklist */}
                             <div>
-                                <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2 mb-3">
-                                    <CheckCircle2 size={16} className="text-indigo-400" /> Key Topics & Modules
-                                </h3>
+                                <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#111827]">
+                                    <CheckCircle2 className="h-4 w-4 text-[#B45309]" />
+                                    Key Topics & Modules
+                                </h2>
 
                                 {course.highlights && course.highlights.length > 0 ? (
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                                    <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
                                         {course.highlights.map((topic, i) => (
-                                            <div key={i} className="flex items-center gap-2 p-3 bg-slate-900/40 rounded-xl border border-slate-800/60 text-slate-300">
-                                                <FileCheck size={14} className="text-emerald-400 flex-shrink-0" />
-                                                <span>{topic}</span>
+                                            <div
+                                                key={`${topic}-${i}`}
+                                                className="flex items-center gap-2.5 rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] p-3 text-[#374151]"
+                                            >
+                                                <FileCheck className="h-4 w-4 shrink-0 text-[#B45309]" />
+                                                <span className="font-medium">{topic}</span>
                                             </div>
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="text-xs text-slate-500 italic bg-slate-900/30 p-3 rounded-xl border border-slate-800/40">
+                                    <p className="rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] p-3.5 text-xs italic text-[#6B7280]">
                                         No specific highlights specified for this resource.
                                     </p>
                                 )}
                             </div>
-                        </div>
+                        </section>
 
                         {/* Document Preview Section */}
                         {course.fileUrl && (
-                            <div className="bg-[#0d1527]/90 backdrop-blur-md rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
-                                <div className="flex justify-between items-center">
-                                    <h3 className="text-sm font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                                        <Eye size={16} className="text-indigo-400" /> Document Viewer
-                                    </h3>
+                            <section className="space-y-4 rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 sm:p-8">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#111827]">
+                                        <Eye className="h-4 w-4 text-[#B45309]" />
+                                        Document Viewer
+                                    </h2>
                                     <a
                                         href={course.fileUrl}
                                         target="_blank"
                                         rel="noreferrer"
-                                        className="text-xs text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1"
+                                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#B45309] hover:text-[#92400E] hover:underline"
                                     >
-                                        Open Fullscreen <ExternalLink size={12} />
+                                        Open Fullscreen <ExternalLink className="h-3.5 w-3.5" />
                                     </a>
                                 </div>
 
-                                <div className="w-full h-96 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative flex items-center justify-center">
-                                    {course.fileUrl.endsWith('.pdf') ? (
-                                        <iframe src={course.fileUrl} className="w-full h-full" title="PDF Preview"></iframe>
+                                <div className="relative flex h-96 w-full items-center justify-center overflow-hidden rounded-xl border border-[#E2E6EC] bg-[#F5F7FA]">
+                                    {course.fileUrl.toLowerCase().endsWith('.pdf') ? (
+                                        <iframe
+                                            src={course.fileUrl}
+                                            className="h-full w-full"
+                                            title="PDF Preview"
+                                        />
                                     ) : (
-                                        <div className="text-center p-6 space-y-3">
-                                            <FileText size={48} className="mx-auto text-indigo-400/80" />
-                                            <p className="text-sm text-slate-300 font-medium">Inline preview is optimized for PDF documents.</p>
+                                        <div className="space-y-3 p-6 text-center">
+                                            <FileText className="mx-auto h-12 w-12 text-[#B45309]" />
+                                            <p className="text-sm font-semibold text-[#111827]">
+                                                Inline preview is optimized for PDF documents.
+                                            </p>
                                             <a
                                                 href={course.fileUrl}
                                                 target="_blank"
                                                 rel="noreferrer"
-                                                className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition-all"
+                                                className="inline-flex items-center gap-2 rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                                             >
-                                                <Download size={14} /> Download File to View
+                                                <Download className="h-4 w-4" /> Download File to View
                                             </a>
                                         </div>
                                     )}
                                 </div>
-                            </div>
+                            </section>
                         )}
-
                     </div>
 
                     {/* Right Column: Metadata Sidebar & Actions */}
                     <div className="space-y-6">
-
                         {/* Download & Actions Box */}
-                        <div className="bg-[#0d1527]/90 backdrop-blur-md rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
-                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Access Material</h3>
+                        <div className="relative space-y-3.5 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6">
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-x-0 top-0 h-1 bg-[#78350F]"
+                            />
+                            <h3 className="pt-1 text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                                Access Material
+                            </h3>
 
                             {course.fileUrl ? (
                                 <a
                                     href={course.fileUrl}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="w-full flex items-center justify-center gap-2 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold rounded-xl transition-all shadow-lg shadow-indigo-600/25 active:scale-95"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#B45309] py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                                 >
-                                    <Download size={18} /> Download Attachment
+                                    <Download className="h-4 w-4" /> Download Attachment
                                 </a>
                             ) : (
-                                <button disabled className="w-full py-3.5 bg-slate-800 text-slate-500 text-sm font-semibold rounded-xl cursor-not-allowed">
+                                <button
+                                    type="button"
+                                    disabled
+                                    className="w-full cursor-not-allowed rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] py-3 text-sm font-semibold text-[#9CA3AF]"
+                                >
                                     No File Attached
                                 </button>
                             )}
@@ -210,69 +311,92 @@ export default function CourseDetailPage({ params }) {
                                     href={course.resourceLink}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="w-full flex items-center justify-center gap-2 py-3 bg-slate-900 hover:bg-slate-800 text-indigo-400 border border-slate-800 text-sm font-semibold rounded-xl transition-all"
+                                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] py-3 text-sm font-semibold text-[#92400E] transition-colors hover:bg-[#FEF3C7]"
                                 >
-                                    <ExternalLink size={16} /> Open Reference Link
+                                    <ExternalLink className="h-4 w-4" /> Open Reference Link
                                 </a>
                             )}
                         </div>
 
                         {/* Resource Metadata Info Card */}
-                        <div className="bg-[#0d1527]/90 backdrop-blur-md rounded-2xl border border-slate-800 p-6 shadow-xl space-y-4">
-                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-2 border-b border-slate-800">
+                        <div className="space-y-4 rounded-2xl border border-[#eaece2] bg-[#F5F7FA] p-6">
+                            <h3 className="border-b border-[#E2E6EC] pb-2 text-xs font-bold uppercase tracking-wider text-[#4B5563]">
                                 Specifications
                             </h3>
 
-                            <div className="space-y-3.5 text-xs">
-                                <div className="flex justify-between items-center text-slate-300">
-                                    <span className="text-slate-500 flex items-center gap-1.5"><Building size={14} /> Department</span>
-                                    <span className="font-semibold text-white">{course.department}</span>
+                            <div className="space-y-3 text-xs">
+                                <div className="flex items-center justify-between rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                                    <span className="flex items-center gap-1.5 text-[#4B5563]">
+                                        <Building className="h-4 w-4 text-[#B45309]" /> Department
+                                    </span>
+                                    <span className="font-bold text-[#111827]">
+                                        {course.department}
+                                    </span>
                                 </div>
-                                <div className="flex justify-between items-center text-slate-300">
-                                    <span className="text-slate-500 flex items-center gap-1.5"><GraduationCap size={14} /> Semester</span>
-                                    <span className="font-semibold text-white">{course.semester} Semester</span>
+                                <div className="flex items-center justify-between rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                                    <span className="flex items-center gap-1.5 text-[#4B5563]">
+                                        <GraduationCap className="h-4 w-4 text-[#B45309]" /> Semester
+                                    </span>
+                                    <span className="font-bold text-[#111827]">
+                                        {course.semester} Semester
+                                    </span>
                                 </div>
-                                <div className="flex justify-between items-center text-slate-300">
-                                    <span className="text-slate-500 flex items-center gap-1.5"><Layers size={14} /> File Format</span>
-                                    <span className="font-semibold text-indigo-400 uppercase">{course.documentType || 'PDF'}</span>
+                                <div className="flex items-center justify-between rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                                    <span className="flex items-center gap-1.5 text-[#4B5563]">
+                                        <Layers className="h-4 w-4 text-[#B45309]" /> File Format
+                                    </span>
+                                    <span className="font-bold uppercase text-[#92400E]">
+                                        {course.documentType || 'PDF'}
+                                    </span>
                                 </div>
-                                <div className="flex justify-between items-center text-slate-300">
-                                    <span className="text-slate-500 flex items-center gap-1.5"><Clock size={14} /> Uploaded Date</span>
-                                    <span className="font-semibold text-white">
-                                        {course.createdAt ? new Date(course.createdAt).toLocaleDateString() : 'N/A'}
+                                <div className="flex items-center justify-between rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-2.5">
+                                    <span className="flex items-center gap-1.5 text-[#4B5563]">
+                                        <Clock className="h-4 w-4 text-[#B45309]" /> Uploaded Date
+                                    </span>
+                                    <span className="font-bold text-[#111827]">
+                                        {course.createdAt
+                                            ? new Date(course.createdAt).toLocaleDateString()
+                                            : 'N/A'}
                                     </span>
                                 </div>
                             </div>
                         </div>
 
                         {/* Faculty / Author Info Card */}
-                        <div className="bg-[#0d1527]/90 backdrop-blur-md rounded-2xl border border-slate-800 p-6 shadow-xl space-y-3">
-                            <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Provided By</h3>
-                            <div className="flex items-center gap-3 pt-1">
-                                <div className="w-10 h-10 bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 rounded-full flex items-center justify-center font-bold text-sm">
-                                    {course.uploadedBy ? course.uploadedBy.charAt(0).toUpperCase() : 'A'}
+                        <div className="space-y-3 rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6">
+                            <h3 className="text-xs font-bold uppercase tracking-wider text-[#4B5563]">
+                                Provided By
+                            </h3>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#B45309] text-sm font-bold text-[#FFFFFF]">
+                                    {course.uploadedBy
+                                        ? course.uploadedBy.charAt(0).toUpperCase()
+                                        : 'A'}
                                 </div>
-                                <div>
-                                    <p className="text-sm font-semibold text-white">{course.uploadedBy ? course.uploadedBy.split('@')[0] : 'Contributor'}</p>
-                                    <p className="text-xs text-slate-400">{course.uploadedBy || 'Academic Faculty'}</p>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-bold text-[#111827]">
+                                        {course.uploadedBy
+                                            ? course.uploadedBy.split('@')[0]
+                                            : 'Contributor'}
+                                    </p>
+                                    <p className="truncate text-xs text-[#4B5563]">
+                                        {course.uploadedBy || 'Academic Faculty'}
+                                    </p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Quick Help Card */}
-                        <div className="bg-slate-900/50 rounded-2xl border border-slate-800/80 p-5 space-y-2 text-xs text-slate-400">
-                            <p className="font-semibold text-slate-300 flex items-center gap-1.5">
-                                <HelpCircle size={14} className="text-indigo-400" /> Need Help?
+                        <div className="space-y-2 rounded-2xl border border-[#E2E6EC] bg-[#ECEFF4] p-5 text-xs text-[#4B5563]">
+                            <p className="flex items-center gap-1.5 font-bold text-[#111827]">
+                                <HelpCircle className="h-4 w-4 text-[#B45309]" /> Need Help?
                             </p>
                             <p className="leading-relaxed">
                                 If this material contains broken links or incorrect information, please report it to your department coordinator.
                             </p>
                         </div>
-
                     </div>
-
                 </div>
-
             </div>
         </div>
     );

@@ -1,77 +1,73 @@
 'use client';
 
+const BADGE_STYLES = {
+    pdf: 'border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]',
+    video: 'border-[#78350F]/30 bg-[#FAF8F5] text-[#78350F]',
+    slide: 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]',
+    doc: 'border-[#D1D5DB] bg-[#F5F7FA] text-[#374151]',
+};
+
+function getBadgeStyle(type) {
+    const key = type?.toLowerCase();
+    return BADGE_STYLES[key] || BADGE_STYLES.doc;
+}
+
 export default function CurriculumCard({ item, onEdit, onDelete }) {
-    const getBadgeStyle = (type) => {
-        switch (type?.toLowerCase()) {
-            case 'pdf':
-                return 'bg-red-500/10 text-red-400 border-red-500/20';
-            case 'video':
-                return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
-            case 'slide':
-                return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-            default:
-                return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
-        }
-    };
-
     return (
-        <div className="w-full min-w-0 bg-[#0d1527]/80 backdrop-blur-md rounded-2xl border border-slate-800 hover:border-slate-700 transition-all p-4 sm:p-5 flex flex-col justify-between shadow-lg overflow-hidden">
-
+        <div className="flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl shadow-md border-t-4 border-[#fe741e] bg-[#FFFFFF] p-4 text-[#111827] transition-colors hover:border-[#92400E] sm:p-5">
             {/* TOP CONTENT */}
             <div className="min-w-0">
-
                 {/* Document Type + Academic Info */}
-                <div className="flex flex-col gap-2 mb-3 min-w-0">
-
-                    <div className="flex items-center justify-between gap-2 min-w-0">
+                <div className="mb-3 flex min-w-0 flex-col gap-2">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
                         <span
-                            className={`inline-flex w-fit max-w-full px-3 py-1 text-[10px] sm:text-xs font-semibold rounded-full border uppercase tracking-wider whitespace-nowrap truncate ${getBadgeStyle(item.documentType)}`}
+                            className={`inline-flex w-fit max-w-full truncate whitespace-nowrap rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-wider sm:text-xs ${getBadgeStyle(
+                                item?.documentType
+                            )}`}
                         >
-                            {item.documentType || 'Document'}
+                            {item?.documentType || 'Document'}
                         </span>
 
-                        <span className="text-[10px] sm:text-xs text-slate-400 font-medium text-right shrink-0">
-                            {item.department}
+                        <span className="shrink-0 text-right text-[10px] font-semibold text-[#4B5563] sm:text-xs">
+                            {item?.department}
                         </span>
                     </div>
 
-                    <div className="text-[10px] sm:text-xs text-slate-500 font-medium truncate">
-                        {item.semester} Semester
+                    <div className="truncate text-[10px] font-medium text-[#6B7280] sm:text-xs">
+                        {item?.semester} Semester
                     </div>
                 </div>
 
                 {/* Title */}
-                <h3 className="text-base sm:text-lg font-bold text-white line-clamp-2 break-words leading-snug">
-                    {item.title}
+                <h3 className="line-clamp-2 break-words text-base font-bold leading-snug text-[#111827] sm:text-lg">
+                    {item?.title}
                 </h3>
 
                 {/* Course */}
-                <p className="text-xs font-medium text-blue-400 mb-2 mt-1 break-words leading-relaxed">
-                    {item.courseName}
-                    {item.courseId ? ` (${item.courseId})` : ''}
+                <p className="mb-2 mt-1 break-words text-xs font-semibold leading-relaxed text-[#B45309]">
+                    {item?.courseName}
+                    {item?.courseId ? ` (${item.courseId})` : ''}
                 </p>
 
                 {/* Description */}
-                {item.description && (
-                    <p className="text-xs sm:text-sm text-slate-400 line-clamp-3 mb-4 leading-relaxed break-words">
+                {item?.description && (
+                    <p className="mb-4 line-clamp-3 break-words text-xs leading-relaxed text-[#4B5563] sm:text-sm">
                         {item.description}
                     </p>
                 )}
             </div>
 
             {/* BOTTOM CONTENT */}
-            <div className="pt-4 border-t border-slate-800 space-y-3">
-
+            <div className="space-y-3 border-t border-[#E2E6EC] pt-4">
                 {/* Links */}
-                {(item.fileUrl || item.resourceLink) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-
+                {(item?.fileUrl || item?.resourceLink) && (
+                    <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                         {item.fileUrl && (
                             <a
                                 href={item.fileUrl}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="w-full text-center py-2.5 px-3 bg-slate-800/60 hover:bg-slate-800 text-slate-200 font-medium rounded-xl border border-slate-700/50 transition-colors truncate"
+                                className="w-full truncate rounded-xl border border-[#D1D5DB] bg-[#FAF8F5] px-3 py-2.5 text-center font-semibold text-[#111827] transition-colors hover:border-[#92400E] hover:bg-[#FEF3C7]/50"
                             >
                                 📄 Attachment
                             </a>
@@ -82,7 +78,7 @@ export default function CurriculumCard({ item, onEdit, onDelete }) {
                                 href={item.resourceLink}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="w-full text-center py-2.5 px-3 bg-slate-800/60 hover:bg-slate-800 text-blue-400 font-medium rounded-xl border border-slate-700/50 transition-colors truncate"
+                                className="w-full truncate rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-3 py-2.5 text-center font-semibold text-[#92400E] transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7]/50"
                             >
                                 🔗 Resource Link
                             </a>
@@ -91,24 +87,22 @@ export default function CurriculumCard({ item, onEdit, onDelete }) {
                 )}
 
                 {/* Actions */}
-                <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-
+                <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
                     <button
                         type="button"
-                        onClick={() => onEdit(item)}
-                        className="w-full px-3 py-2 sm:py-1.5 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 font-medium rounded-lg border border-amber-500/20 transition-colors"
+                        onClick={() => onEdit?.(item)}
+                        className="w-full rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] px-3 py-2 font-semibold text-[#92400E] transition-colors hover:bg-[#FDE68A] sm:py-1.5"
                     >
                         Edit
                     </button>
 
                     <button
                         type="button"
-                        onClick={() => onDelete(item._id, item.title)}
-                        className="w-full px-3 py-2 sm:py-1.5 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-medium rounded-lg border border-red-500/20 transition-colors"
+                        onClick={() => onDelete?.(item?._id, item?.title)}
+                        className="w-full rounded-lg border border-[#991B1B]/30 bg-[#FEF2F2] px-3 py-2 font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2] sm:py-1.5"
                     >
                         Delete
                     </button>
-
                 </div>
             </div>
         </div>

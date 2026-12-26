@@ -6,23 +6,28 @@ import { headers } from "next/headers";
 
 export default async function ProfilePage() {
     const session = await auth.api.getSession({
-        headers: await headers()
+        headers: await headers(),
     });
 
     const currentUserId = session?.session?.userId || session?.user?.id;
     const users = await allUsers();
 
     const userData = Array.isArray(users)
-        ? users.find((u) => u._id === currentUserId || u.id === currentUserId)
+        ? users.find(
+            (u) =>
+                String(u._id || u.id || "") === String(currentUserId || "")
+        )
         : null;
 
-    const currentUser = userData || session?.user;
+    const currentUser = userData || session?.user || null;
 
     return (
-        <div className="space-y-8 pb-10 max-w-7xl mx-auto">
-            <div className="border-b border-slate-800/80 pb-4">
-                <h1 className="text-2xl font-bold text-white">Profile Settings</h1>
-                <p className="text-sm text-slate-400 mt-1">
+        <div className="mx-auto max-w-350 space-y-8 bg-[#FFFFFF] pb-10 text-[#111827]">
+            <div className="border-b border-[#E2E6EC] pb-4">
+                <h1 className="text-2xl font-bold tracking-tight text-[#111827]">
+                    Profile <span className="text-[#B45309]">Settings</span>
+                </h1>
+                <p className="mt-1 text-sm text-[#4B5563]">
                     Manage your account information and security settings.
                 </p>
             </div>

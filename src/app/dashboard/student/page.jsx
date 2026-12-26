@@ -6,21 +6,22 @@ import {
     Layers,
     CheckSquare,
     CheckCircle2,
-    Clock,
     UserPlus,
-    Briefcase,
     Loader2,
     AlertCircle,
     Mail,
     ExternalLink,
-    Check,
-    X
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from '@/lib/auth-client';
 import { getPitchForSpecificUser } from '@/lib/api/myPitch';
 import { getWorkspaceTasks } from '@/lib/api/tasks';
 import { getOwnerIncomingRequests } from '@/lib/api/joinRequest';
+
+function isTaskCompleted(task) {
+    const status = (task?.status || task?.state || '').toUpperCase();
+    return status === 'COMPLETED' || status === 'DONE';
+}
 
 export default function StudentDashboardPage() {
     const { data: session } = useSession();
@@ -46,39 +47,45 @@ export default function StudentDashboardPage() {
 
             const [pitchRes, requestRes] = await Promise.all([
                 getPitchForSpecificUser(userId),
-                getOwnerIncomingRequests(userId)
+                getOwnerIncomingRequests(userId),
             ]);
+
             const userPitches = pitchRes?.success
-                ? (pitchRes.data || pitchRes.pitches || [])
-                : (Array.isArray(pitchRes) ? pitchRes : (pitchRes?.data || []));
+                ? pitchRes.data || pitchRes.pitches || []
+                : Array.isArray(pitchRes)
+                  ? pitchRes
+                  : pitchRes?.data || [];
             setAssignedPitches(userPitches);
 
             const requestsData = requestRes?.success
-                ? (requestRes.data || requestRes.requests || [])
-                : (Array.isArray(requestRes) ? requestRes : (requestRes?.data || []));
+                ? requestRes.data || requestRes.requests || []
+                : Array.isArray(requestRes)
+                  ? requestRes
+                  : requestRes?.data || [];
             setIncomingRequests(requestsData);
 
-            // 2. Fetch tasks for all pitch workspaces in parallel
+            // Fetch tasks for all pitch workspaces in parallel
             const taskResults = await Promise.all(
                 userPitches.map(async (pitch) => {
                     const wsId = pitch.workspaceId || pitch._id || pitch.id;
                     if (!wsId) return [];
                     const taskRes = await getWorkspaceTasks(wsId);
                     const tasksData = taskRes?.success
-                        ? (taskRes.data || taskRes.tasks || [])
-                        : (Array.isArray(taskRes) ? taskRes : (taskRes?.data || []));
+                        ? taskRes.data || taskRes.tasks || []
+                        : Array.isArray(taskRes)
+                          ? taskRes
+                          : taskRes?.data || [];
                     if (!Array.isArray(tasksData)) return [];
-                    return tasksData.map(t => ({
+                    return tasksData.map((t) => ({
                         ...t,
                         workspaceId: wsId,
-                        pitchId: pitch._id || pitch.id
+                        pitchId: pitch._id || pitch.id,
                     }));
                 })
             );
             setWorkspaceTasks(taskResults.flat());
-
         } catch (err) {
-            setError(err.message || 'Failed to load dashboard data');
+            setError(err?.message || 'Failed to load dashboard data');
         } finally {
             setLoading(false);
         }
@@ -91,17 +98,21 @@ export default function StudentDashboardPage() {
     // Stat Calculations
     const totalAssignedPitch = assignedPitches.length;
     const totalSelfAssignedTask = workspaceTasks.length;
-    const totalCompletedTask = useMemo(() => workspaceTasks.filter(
-        (task) => {
-            const status = (task.status || task.state || '').toUpperCase();
-            return status === 'COMPLETED' || status === 'DONE';
-        }
-    ).length, [workspaceTasks]);
+    const totalCompletedTask = useMemo(
+        () => workspaceTasks.filter(isTaskCompleted).length,
+        [workspaceTasks]
+    );
+
+    const previewTasks = useMemo(() => workspaceTasks.slice(0, 4), [workspaceTasks]);
+    const previewRequests = useMemo(
+        () => incomingRequests.slice(0, 4),
+        [incomingRequests]
+    );
 
     if (loading) {
         return (
-            <div className="flex flex-col items-center justify-center min-h-[450px] text-gray-400">
-                <Loader2 size={38} className="animate-spin text-indigo-500 mb-3" />
+            <div className="flex min-h-[450px] flex-col items-center justify-center bg-[#FFFFFF] text-[#4B5563]">
+                <Loader2 size={38} className="mb-3 animate-spin text-[#B45309]" />
                 <p className="text-sm font-medium">Loading your dashboard...</p>
             </div>
         );
@@ -109,12 +120,13 @@ export default function StudentDashboardPage() {
 
     if (error) {
         return (
-            <div className="p-6 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-400 text-center max-w-xl mx-auto my-12">
+            <div className="mx-auto my-12 max-w-xl rounded-2xl border border-[#991B1B]/30 bg-[#FEF2F2] p-6 text-center text-[#991B1B]">
                 <AlertCircle size={28} className="mx-auto mb-2" />
-                <p className="text-sm font-medium mb-3">{error}</p>
+                <p className="mb-3 text-sm font-medium">{error}</p>
                 <button
+                    type="button"
                     onClick={fetchDashboardData}
-                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold transition"
+                    className="rounded-xl bg-[#991B1B] px-4 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#7F1D1D]"
                 >
                     Retry
                 </button>
@@ -123,153 +135,218 @@ export default function StudentDashboardPage() {
     }
 
     return (
-        <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
+        <div className="mx-auto max-w-7xl space-y-8 bg-[#FFFFFF]  text-[#111827] ">
             {/* Page Header */}
-            <div className="border-b border-slate-800/80 pb-6 mb-6">
-                <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Student Dashboard</h1>
-                <p className="text-gray-400 text-sm mt-1">
+            <div className="border-b border-[#E2E6EC] pb-6">
+                <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
+                    Student <span className="text-[#B45309]">Dashboard</span>
+                </h1>
+                <p className="mt-1 text-sm text-[#4B5563]">
                     Welcome back! Here is an overview of your active pitches, tasks, and incoming team requests.
                 </p>
             </div>
 
             {/* 1. Stat Cards Section */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
                 {/* Total Assigned Pitch */}
-                <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 shadow-lg flex items-center justify-between">
+                <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 hover:border-[#92400E]">
                     <div>
-                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Assigned Pitches</p>
-                        <h3 className="text-3xl font-extrabold text-white mt-2">{totalAssignedPitch}</h3>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                            Assigned Pitches
+                        </p>
+                        <h3 className="mt-2 text-3xl font-extrabold text-[#111827]">
+                            {totalAssignedPitch}
+                        </h3>
                     </div>
-                    <div className="p-3 bg-indigo-600/10 border border-indigo-500/20 rounded-xl text-indigo-400">
+                    <div className="rounded-xl border border-[#B45309]/25 bg-[#FEF3C7] p-3 text-[#B45309]">
                         <Layers size={24} />
                     </div>
                 </div>
 
                 {/* Total Tasks */}
-                <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 shadow-lg flex items-center justify-between">
+                <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 hover:border-[#92400E]">
                     <div>
-                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total Tasks</p>
-                        <h3 className="text-3xl font-extrabold text-white mt-2">{totalSelfAssignedTask}</h3>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                            Total Tasks
+                        </p>
+                        <h3 className="mt-2 text-3xl font-extrabold text-[#111827]">
+                            {totalSelfAssignedTask}
+                        </h3>
                     </div>
-                    <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-400">
+                    <div className="rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] p-3 text-[#92400E]">
                         <CheckSquare size={24} />
                     </div>
                 </div>
 
                 {/* Total Completed Tasks */}
-                <div className="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 shadow-lg flex items-center justify-between">
+                <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 hover:border-[#92400E]">
                     <div>
-                        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Completed Tasks</p>
-                        <h3 className="text-3xl font-extrabold text-white mt-2">{totalCompletedTask}</h3>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                            Completed Tasks
+                        </p>
+                        <h3 className="mt-2 text-3xl font-extrabold text-[#111827]">
+                            {totalCompletedTask}
+                        </h3>
                     </div>
-                    <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-emerald-400">
+                    <div className="rounded-xl border border-[#78350F]/25 bg-[#FEF3C7] p-3 text-[#78350F]">
                         <CheckCircle2 size={24} />
                     </div>
                 </div>
             </div>
 
             {/* 2. Two-Column Split Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
                 {/* Left Side: New Assigned Tasks */}
-                <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col">
-                    <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800/80">
+                <div className="flex flex-col rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-5 sm:p-6">
+                    <div className="mb-4 flex items-center justify-between border-b border-[#E2E6EC] pb-4">
                         <div className="flex items-center gap-2">
-                            <CheckSquare size={18} className="text-indigo-400" />
-                            <h2 className="text-lg font-bold text-white">New Assigned Tasks</h2>
+                            <CheckSquare size={18} className="text-[#B45309]" />
+                            <h2 className="text-lg font-bold text-[#111827]">
+                                New Assigned Tasks
+                            </h2>
                         </div>
-                        <span className="px-2.5 py-0.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-full">
-                            {workspaceTasks.slice(0, 4).length}
+                        <span className="rounded-full border border-[#B45309]/30 bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#92400E]">
+                            {previewTasks.length}
                         </span>
                     </div>
 
-                    <div className="space-y-3 flex-1">
-                        {workspaceTasks.length === 0 ? (
-                            <div className="text-center py-12 text-gray-500 text-sm">
+                    <div className="flex-1 space-y-3">
+                        {previewTasks.length === 0 ? (
+                            <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-[#FFFFFF] py-12 text-center text-sm text-[#6B7280]">
                                 No assigned tasks found.
                             </div>
                         ) : (
-                            workspaceTasks.slice(0, 4).map((task) => (
-                                <div
-                                    key={task._id || task.id}
-                                    className="bg-slate-950/60 border border-slate-800/70 hover:border-slate-700 rounded-xl p-4 transition flex flex-col gap-3"
-                                >
-                                    <div className="flex items-start justify-between gap-2">
-                                        <h4 className="text-sm font-semibold text-white line-clamp-1">{task.title || task.name}</h4>
-                                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider shrink-0 ${(task.status || '').toUpperCase() === 'COMPLETED'
-                                                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                                : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                                            }`}>
-                                            {task.status || 'Pending'}
-                                        </span>
-                                    </div>
+                            previewTasks.map((task) => {
+                                const done = isTaskCompleted(task);
+                                return (
+                                    <div
+                                        key={task._id || task.id}
+                                        className="flex flex-col gap-3 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-4 transition-colors hover:border-[#92400E]"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <h4 className="line-clamp-1 text-sm font-semibold text-[#111827]">
+                                                {task.title || task.name}
+                                            </h4>
+                                            <span
+                                                className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                                                    done
+                                                        ? 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]'
+                                                        : 'border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]'
+                                                }`}
+                                            >
+                                                {task.status || 'Pending'}
+                                            </span>
+                                        </div>
 
-                                    <div className="flex items-center justify-between pt-2 border-t border-slate-900 text-[11px] text-gray-500">
-                                        <span>Priority: <span className="text-gray-300 font-medium capitalize">{task.priority || 'Normal'}</span></span>
-                                        <span>Due: {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}</span>
+                                        <div className="flex items-center justify-between border-t border-[#E2E6EC] pt-2 text-[11px] text-[#6B7280]">
+                                            <span>
+                                                Priority:{' '}
+                                                <span className="font-semibold capitalize text-[#111827]">
+                                                    {task.priority || 'Normal'}
+                                                </span>
+                                            </span>
+                                            <span>
+                                                Due:{' '}
+                                                {task.dueDate
+                                                    ? new Date(
+                                                          task.dueDate
+                                                      ).toLocaleDateString()
+                                                    : 'N/A'}
+                                            </span>
 
-                                        {/* Workspace View Button (No background color) */}
-                                        <Link
-                                            href={`/dashboard/student/my-pitches/${task.workspaceId || task._id}/workspace`}
-                                            className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-medium transition"
-                                        >
-                                            View <ExternalLink size={12} />
-                                        </Link>
+                                            <Link
+                                                href={`/dashboard/student/my-pitches/${
+                                                    task.workspaceId || task._id
+                                                }/workspace`}
+                                                className="inline-flex items-center gap-1 font-semibold text-[#B45309] transition-colors hover:text-[#92400E]"
+                                            >
+                                                View <ExternalLink size={12} />
+                                            </Link>
+                                        </div>
                                     </div>
-                                </div>
-                            ))
+                                );
+                            })
                         )}
                     </div>
                 </div>
 
                 {/* Right Side: Joining Requests at My Created Pitch */}
-                <div className="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 sm:p-6 shadow-lg flex flex-col">
-                    <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800/80">
+                <div className="flex flex-col rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-5 sm:p-6">
+                    <div className="mb-4 flex items-center justify-between border-b border-[#E2E6EC] pb-4">
                         <div className="flex items-center gap-2">
-                            <UserPlus size={18} className="text-indigo-400" />
-                            <h2 className="text-lg font-bold text-white">Pitch Joining Requests</h2>
+                            <UserPlus size={18} className="text-[#B45309]" />
+                            <h2 className="text-lg font-bold text-[#111827]">
+                                Pitch Joining Requests
+                            </h2>
                         </div>
-                        <span className="px-2.5 py-0.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-semibold rounded-full">
-                            {incomingRequests.slice(0, 4).length}
+                        <span className="rounded-full border border-[#B45309]/30 bg-[#FEF3C7] px-2.5 py-0.5 text-xs font-semibold text-[#92400E]">
+                            {previewRequests.length}
                         </span>
                     </div>
 
-                    <div className="space-y-3 flex-1">
-                        {incomingRequests.length === 0 ? (
-                            <div className="text-center py-12 text-gray-500 text-sm">
+                    <div className="flex-1 space-y-3">
+                        {previewRequests.length === 0 ? (
+                            <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-[#FFFFFF] py-12 text-center text-sm text-[#6B7280]">
                                 No incoming join requests for your pitches.
                             </div>
                         ) : (
-                            incomingRequests.slice(0, 4).map((req) => (
+                            previewRequests.map((req) => (
                                 <div
                                     key={req.requestId || req._id}
-                                    className="bg-slate-950/60 border border-slate-800/70 hover:border-slate-700 rounded-xl p-4 transition flex flex-col gap-3"
+                                    className="flex flex-col gap-3 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-4 transition-colors hover:border-[#92400E]"
                                 >
                                     <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <h4 className="text-sm font-semibold text-white">
-                                                {req.applicantName || req.userName || req.user?.name || 'Unknown Applicant'}
+                                        <div className="min-w-0">
+                                            <h4 className="truncate text-sm font-semibold text-[#111827]">
+                                                {req.applicantName ||
+                                                    req.userName ||
+                                                    req.user?.name ||
+                                                    'Unknown Applicant'}
                                             </h4>
-                                            <p className="text-xs text-indigo-300 flex items-center gap-1 mt-0.5">
-                                                <Mail size={12} /> {req.email || req.applicantEmail || req.user?.email || 'No email provided'}
+                                            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-[#4B5563]">
+                                                <Mail
+                                                    size={12}
+                                                    className="shrink-0 text-[#B45309]"
+                                                />{' '}
+                                                {req.email ||
+                                                    req.applicantEmail ||
+                                                    req.user?.email ||
+                                                    'No email provided'}
                                             </p>
                                         </div>
-                                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                                        <span className="shrink-0 rounded-md border border-[#B45309]/30 bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#92400E]">
                                             {req.status || 'Pending'}
                                         </span>
                                     </div>
 
-                                    <div className="text-xs text-gray-300 bg-slate-900/80 p-2.5 rounded-lg border border-slate-800/60">
-                                        <span className="text-gray-500 block mb-0.5 font-medium">Pitch: <strong className="text-white">{req.pitchTitle || req.pitch?.title}</strong></span>
-                                        <p className="italic text-gray-400 line-clamp-2">&quot;{req.message || 'No statement provided.'}&quot;</p>
+                                    <div className="rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-2.5 text-xs text-[#374151]">
+                                        <span className="mb-0.5 block font-medium text-[#6B7280]">
+                                            Pitch:{' '}
+                                            <strong className="text-[#111827]">
+                                                {req.pitchTitle || req.pitch?.title}
+                                            </strong>
+                                        </span>
+                                        <p className="line-clamp-2 italic text-[#4B5563]">
+                                            &quot;
+                                            {req.message ||
+                                                'No statement provided.'}
+                                            &quot;
+                                        </p>
                                     </div>
 
-                                    <div className="flex items-center justify-between pt-2 border-t border-slate-900 text-xs">
-                                        <span className="text-gray-500">Role: <strong className="text-gray-300">{req.role || 'Developer'}</strong></span>
+                                    <div className="flex items-center justify-between border-t border-[#E2E6EC] pt-2 text-xs">
+                                        <span className="text-[#6B7280]">
+                                            Role:{' '}
+                                            <strong className="text-[#92400E]">
+                                                {req.role || 'Developer'}
+                                            </strong>
+                                        </span>
 
                                         <Link
-                                            href={`/pitches/${req.pitchId || req.pitch?._id}`}
-                                            className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-medium transition"
+                                            href={`/pitches/${
+                                                req.pitchId || req.pitch?._id
+                                            }`}
+                                            className="inline-flex items-center gap-1 font-semibold text-[#B45309] transition-colors hover:text-[#92400E]"
                                         >
                                             View Pitch <ExternalLink size={12} />
                                         </Link>
@@ -279,7 +356,6 @@ export default function StudentDashboardPage() {
                         )}
                     </div>
                 </div>
-
             </div>
         </div>
     );
