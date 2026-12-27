@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# UniHub Client
+
+UniHub is an academic ecosystem web application (Next.js 16 + React 19) connecting students, faculty, and administrators. It supports academic pitches, classrooms, curriculum/resources, task workspaces, an in-browser code sandbox, and admin analytics.
+
+## Tech Stack
+
+- Next.js 16 (App Router), React 19
+- Tailwind CSS 4, HeroUI, Framer Motion
+- MongoDB (via Better Auth), Better Auth (Google OAuth + credentials)
+- Cloudinary (image uploads), Monaco Editor, Recharts, jszip
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env` file in the project root (see Environment Variables below), then run the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Environment Variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:3000
+MONGO_DB_URI=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+NEXT_PUBLIC_BASE_URL=http://localhost:8000
+NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
+NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET=
+INTERNAL_API_SECRET=
+```
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run dev` — start development server
+- `npm run build` — production build
+- `npm run start` — start production server
+- `npm run lint` — run ESLint
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Features
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Authentication: student/faculty/admin roles via Better Auth (Google OAuth + email/password)
+- Pitches: create, browse, join requests, supervisor assignment, pitch workspaces with Kanban tasks
+- Classrooms & Curriculum: classroom management and curriculum resources
+- Sandbox: in-browser code editor (Monaco) with execution API
+- Admin: user management, growth analytics
+- Faculty/Student dashboards with profiles and resources
 
-## Deploy on Vercel
+## Project Structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+src/
+  app/          # Next.js App Router pages & API routes
+  components/   # UI components
+  lib/          # API helpers, auth, actions, constants
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Backend
+
+The client expects a backend API (default `http://localhost:8000`). Set `NEXT_PUBLIC_BASE_URL` accordingly.
+
+## Deployment
+
+Deploy on Vercel or any Node.js host. Run `npm run build` then `npm run start`.
