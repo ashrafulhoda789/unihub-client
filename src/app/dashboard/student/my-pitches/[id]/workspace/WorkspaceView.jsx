@@ -75,7 +75,7 @@ export default function WorkspaceView({ workspace, initialTasks, currentUserId }
     }, []);
 
     return (
-        <div className="space-y-6 bg-[#FFFFFF] p-6 text-[#111827]">
+        <div className="space-y-6 bg-[#FFFFFF] text-[#111827]">
             {/* Top Workspace Bar */}
             <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-4 md:flex-row md:items-center">
                 <div>

@@ -40,7 +40,7 @@ export default async function WorkspacePage({ params }) {
 
     if (!pitch || (!pitch._id && !pitch.id)) {
         return (
-            <div className="flex min-h-[80vh] items-center justify-center bg-[#FFFFFF] p-4 text-[#111827]">
+            <div className="flex min-h-[80vh] items-center justify-center bg-[#FFFFFF] text-[#111827]">
                 <div className="relative overflow-hidden rounded-2xl border border-[#991B1B]/30 bg-[#FEF2F2] px-6 py-4 text-sm font-semibold text-[#991B1B]">
                     <span
                         aria-hidden="true"
