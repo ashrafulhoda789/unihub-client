@@ -59,3 +59,19 @@ body {
   color: var(--text-primary);
   background-image: none;
 }
+
+::selection {
+  background-color: #92400E;
+  color: #faf6ee;
+}
+
+::-moz-selection {
+  background-color: #92400E;
+  color: #faf6ee;
+}
+
+.workspace-scope ::selection,
+.workspace-scope *::selection {
+  background-color: rgba(180, 83, 9, 0.18);
+  color: #111827;
+}
