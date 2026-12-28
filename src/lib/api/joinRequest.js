@@ -25,3 +25,20 @@ export const getOwnerIncomingRequests = async (ownerId, status = '') => {
         cache: 'no-store',
     });
 };
+
+export const getJoinRequestStatus = async (pitchId, userId) => {
+    if (!pitchId || !userId) {
+        return { success: false, status: null };
+    }
+
+    const params = new URLSearchParams({ userId: String(userId) });
+    return await serverFetch(
+        `/api/pitches/${pitchId}/join-request/status?${params.toString()}`,
+        {
+            cache: 'no-store',
+            headers: {
+                'x-user-id': String(userId),
+            },
+        }
+    );
+};

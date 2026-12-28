@@ -1,7 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { ArrowLeft, Users, Calendar, Clock, Code, Lock, Layers } from 'lucide-react';
 import { getPitchById } from '@/lib/api/myPitch';
+import { auth } from '@/lib/auth'; // Adjust to your BetterAuth server instance if needed
 import JoinRequestForm from '@/components/modals/pitchModal/JoinRequestForm';
 
 const AVATAR_STYLES = [
@@ -10,6 +12,43 @@ const AVATAR_STYLES = [
     'bg-[#1D2026] text-[#FFFFFF]',
     'bg-[#92400E] text-[#FFFFFF]',
 ];
+
+async function getInitialJoinRequestStatus(pitchId, userId, pitchMembers) {
+    if (!userId) return null;
+
+    const isMember = Array.isArray(pitchMembers)
+        ? pitchMembers.some(
+              (m) => String(m?.userId || m?._id || m?.id || '') === String(userId)
+          )
+        : false;
+
+    if (isMember) return 'accepted';
+
+    const baseUrl =
+        process.env.NEXT_PUBLIC_BASE_URL ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        'http://localhost:3000';
+
+    try {
+        const res = await fetch(
+            `${baseUrl}/api/pitches/${pitchId}/join-request/status?userId=${encodeURIComponent(userId)}`,
+            {
+                cache: 'no-store',
+                headers: process.env.INTERNAL_API_SECRET
+                    ? {
+                          'x-internal-secret': process.env.INTERNAL_API_SECRET,
+                          'x-user-id': String(userId),
+                      }
+                    : { 'x-user-id': String(userId) },
+            }
+        );
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data?.status || null;
+    } catch {
+        return null;
+    }
+}
 
 const PitchDetailPage = async ({ params }) => {
     const { id } = await params;
@@ -44,6 +83,20 @@ const PitchDetailPage = async ({ params }) => {
     }
 
     const isLocked = pitch.isFinalized === true;
+
+    let currentUserId = null;
+    try {
+        const session = await auth.api.getSession({ headers: await headers() });
+        currentUserId = session?.user?.id || session?.user?._id || null;
+    } catch {
+        currentUserId = null;
+    }
+
+    const initialStatus = await getInitialJoinRequestStatus(
+        id,
+        currentUserId,
+        pitch.members
+    );
 
     return (
         <div className="min-h-screen bg-[#FFFFFF] px-4 py-10 text-[#111827] sm:px-6 lg:px-8">
@@ -161,7 +214,12 @@ const PitchDetailPage = async ({ params }) => {
                                 aria-hidden="true"
                                 className="absolute inset-x-0 top-0 h-[3px] bg-[#D97706]"
                             />
-                            <JoinRequestForm pitchId={id} isFinalized={isLocked} />
+                            <JoinRequestForm
+                                pitchId={id}
+                                isFinalized={isLocked}
+                                requiredSkills={pitch.requiredSkills || []}
+                                initialStatus={initialStatus}
+                            />
                         </div>
 
                         {/* Current Team Card */}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
     ArrowLeft,
@@ -17,6 +17,8 @@ import {
     AlertTriangle,
     UserMinus,
     ShieldCheck,
+    Lock,
+    ExternalLink,
 } from "lucide-react";
 import Link from "next/link";
 import {
@@ -30,17 +32,24 @@ import { acceptJoinRequest, deleteTeamMember } from "@/lib/action/joinRequest";
 import { assignSupervisor } from "@/lib/action/assignSupervisor";
 import ConfirmModal from "@/components/modals/pitchModal/SuperVisorChangeConfirmModal";
 
+function extractId(val) {
+    if (!val) return "";
+    if (typeof val === "string") return val;
+    if (typeof val === "object") return String(val._id || val.id || "");
+    return String(val);
+}
+
 export default function PitchDetailClient({ initialPitch }) {
     const router = useRouter();
     const { data: session } = useSession();
-    const currentUserId = session?.user?.id;
+    const currentUserId = extractId(session?.user?.id || session?.user?._id);
 
-    // Pitch state
     const [pitch, setPitch] = useState(initialPitch);
     const [isEditing, setIsEditing] = useState(false);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [showSupervisorPicker, setShowSupervisorPicker] = useState(false);
+    const [finalizing, setFinalizing] = useState(false);
 
-    // Member Deletion states
     const [memberToDelete, setMemberToDelete] = useState(null);
     const [deletingMember, setDeletingMember] = useState(false);
 
@@ -48,7 +57,7 @@ export default function PitchDetailClient({ initialPitch }) {
         isOpen: false,
         title: "",
         message: "",
-        onConfirm: () => {},
+        onConfirm: () => { },
         isDanger: false,
         confirmText: "Confirm",
     });
@@ -57,14 +66,12 @@ export default function PitchDetailClient({ initialPitch }) {
         setModalConfig((prev) => ({ ...prev, isOpen: false }));
     };
 
-    // Error & Loading states
     const [errorMessage, setErrorMessage] = useState("");
     const [loading, setLoading] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [actionLoadingId, setActionLoadingId] = useState(null);
-    const [activeTab, setActiveTab] = useState("PENDING"); // 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'ALL'
+    const [activeTab, setActiveTab] = useState("PENDING");
 
-    // Edit form state
     const [formData, setFormData] = useState({
         title: pitch?.title || "",
         category: pitch?.category || "",
@@ -73,6 +80,83 @@ export default function PitchDetailClient({ initialPitch }) {
             ? pitch.requiredSkills.join(", ")
             : pitch?.requiredSkills || "",
     });
+
+    const members = pitch?.members || [];
+    const supervisorId = extractId(pitch?.supervisorId);
+    const creatorId = extractId(pitch?.createdBy);
+    const isFinalized = Boolean(pitch?.isFinalized);
+
+    const supervisionStatus = pitch?.supervisionStatus;
+    const supervisorName = pitch?.supervisorDetails?.name || "";
+    const supervisorEmail = pitch?.supervisorDetails?.email || "";
+
+    const assignedSupervisor = useMemo(() => {
+        if (supervisionStatus !== "ASSIGNED") return null;
+
+        const foundMember = members.find(
+            (m) =>
+                m.roleInTeam === "Supervisor" ||
+                m.role === "Supervisor" ||
+                (supervisorId && extractId(m.userId || m._id) === supervisorId)
+        );
+        if (foundMember) return foundMember;
+
+        if (supervisorName || supervisorEmail) {
+            return {
+                userId: supervisorId,
+                name: supervisorName,
+                email: supervisorEmail,
+                roleInTeam: "Supervisor",
+            };
+        }
+
+        return null;
+    }, [supervisionStatus, supervisorName, supervisorEmail, members, supervisorId]);
+
+    const canFinalize = useMemo(() => {
+        if (!currentUserId) return false;
+        if (creatorId && creatorId === currentUserId) return true;
+        if (supervisorId && supervisorId === currentUserId) return true;
+        return members.some(
+            (m) =>
+                extractId(m.userId || m._id) === currentUserId &&
+                (m.roleInTeam === "Supervisor" || m.role === "Supervisor")
+        );
+    }, [currentUserId, creatorId, supervisorId, members]);
+
+    const supervisorCandidates = useMemo(() => {
+        const map = new Map();
+
+        for (const m of members) {
+            const uid = extractId(m.userId || m._id);
+            if (!uid) continue;
+            map.set(uid, {
+                userId: uid,
+                name: m.name || m.userId?.name || "Team Member",
+                email: m.email || m.userId?.email || "No email available",
+                roleLabel: m.roleInTeam || m.role || "Member",
+                source: "Team Member",
+            });
+        }
+
+        for (const req of pitch?.joinRequests || []) {
+            const isSupervisorReq =
+                String(req?.role || "").toLowerCase().includes("supervisor") ||
+                String(req?.role || "").toLowerCase().includes("faculty");
+            if (!isSupervisorReq) continue;
+            const uid = extractId(req.userId);
+            if (!uid || map.has(uid)) continue;
+            map.set(uid, {
+                userId: uid,
+                name: req.applicantName || "Applicant",
+                email: req.applicantEmail || "No email available",
+                roleLabel: req.role || "Supervisor Applicant",
+                source: "Join Request",
+            });
+        }
+
+        return Array.from(map.values());
+    }, [members, pitch?.joinRequests]);
 
     const showErrorModal = (msg) => {
         setModalConfig({
@@ -85,18 +169,41 @@ export default function PitchDetailClient({ initialPitch }) {
         });
     };
 
-    // Pitch Save / Update
+    const isPitchOwner = useMemo(() => {
+        if (!currentUserId || !creatorId) return false;
+        return currentUserId === creatorId;
+    }, [currentUserId, creatorId]);
+
+    const startEditing = () => {
+        if (!isPitchOwner) return;
+        setFormData({
+            title: pitch?.title || "",
+            category: pitch?.category || "",
+            description: pitch?.description || "",
+            requiredSkills: Array.isArray(pitch?.requiredSkills)
+                ? pitch.requiredSkills.join(", ")
+                : pitch?.requiredSkills || "",
+        });
+        setIsEditing(true);
+    };
+
     const handleSave = async () => {
         setLoading(true);
         setErrorMessage("");
+
+        if (!isPitchOwner) {
+            setErrorMessage("Only the pitch owner can edit this pitch.");
+            return;
+        }
+
         try {
             const payload = {
                 ...formData,
                 requiredSkills: formData.requiredSkills
                     ? formData.requiredSkills
-                          .split(",")
-                          .map((s) => s.trim())
-                          .filter(Boolean)
+                        .split(",")
+                        .map((s) => s.trim())
+                        .filter(Boolean)
                     : [],
             };
             const res = await updatePitch(pitch._id, payload);
@@ -112,7 +219,6 @@ export default function PitchDetailClient({ initialPitch }) {
         }
     };
 
-    // Pitch Delete
     const handleDeletePitch = async () => {
         setDeleting(true);
         try {
@@ -129,17 +235,63 @@ export default function PitchDetailClient({ initialPitch }) {
         }
     };
 
-    // Confirm Team Member Delete
+    const handleFinalizeWorkspace = () => {
+        if (!canFinalize) {
+            showErrorModal(
+                "Only the pitch creator/lead or assigned supervisor can finalize and lock the workspace."
+            );
+            return;
+        }
+
+        setModalConfig({
+            isOpen: true,
+            title: "Finalize & Lock Workspace",
+            message:
+                "This will lock recruitment and create/activate the team workspace. Continue?",
+            isDanger: false,
+            confirmText: "Finalize & Lock",
+            onConfirm: async () => {
+                closeModal();
+                setFinalizing(true);
+                setErrorMessage("");
+                try {
+                    const res = await fetch(`/api/pitches/${pitch._id}/finalize`, {
+                        method: "PATCH",
+                        headers: { "Content-Type": "application/json" },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data?.success) {
+                        setPitch((prev) => ({
+                            ...prev,
+                            isFinalized: true,
+                            status: "ACTIVE",
+                            workspaceId: data.workspaceId || prev.workspaceId,
+                        }));
+                        router.refresh();
+                    } else {
+                        showErrorModal(
+                            data?.error || data?.message || "Failed to finalize pitch."
+                        );
+                    }
+                } catch (err) {
+                    console.error("Finalize error:", err);
+                    showErrorModal("Unexpected error while finalizing workspace.");
+                } finally {
+                    setFinalizing(false);
+                }
+            },
+        });
+    };
+
     const handleConfirmRemoveMember = async () => {
         if (!memberToDelete) return;
         setErrorMessage("");
 
-        const targetUserId =
-            memberToDelete.userId?._id ||
-            memberToDelete.userId ||
-            memberToDelete._id;
+        const targetUserId = extractId(
+            memberToDelete.userId || memberToDelete._id
+        );
 
-        if (currentUserId === targetUserId?.toString()) {
+        if (currentUserId && currentUserId === targetUserId) {
             setErrorMessage("You cannot remove yourself from the team.");
             return;
         }
@@ -151,10 +303,9 @@ export default function PitchDetailClient({ initialPitch }) {
             if (res?.success) {
                 setPitch((prev) => ({
                     ...prev,
-                    members: (prev.members || []).filter((m) => {
-                        const mId = m.userId?._id || m.userId || m._id;
-                        return mId?.toString() !== targetUserId?.toString();
-                    }),
+                    members: (prev.members || []).filter(
+                        (m) => extractId(m.userId || m._id) !== targetUserId
+                    ),
                 }));
                 router.refresh();
                 setMemberToDelete(null);
@@ -166,7 +317,6 @@ export default function PitchDetailClient({ initialPitch }) {
         }
     };
 
-    // Accept Request Action
     const handleAcceptRequest = async (requestId) => {
         setActionLoadingId(requestId);
         setErrorMessage("");
@@ -183,7 +333,7 @@ export default function PitchDetailClient({ initialPitch }) {
                         userId: requestId,
                         name: "New Member",
                         email: "N/A",
-                        role: "Member",
+                        roleInTeam: "Member",
                     };
                     return {
                         ...prev,
@@ -200,7 +350,6 @@ export default function PitchDetailClient({ initialPitch }) {
         }
     };
 
-    // Reject / Delete Single Join Request Action
     const handleRejectOrDeleteRequest = async (requestId) => {
         setActionLoadingId(requestId);
         setErrorMessage("");
@@ -232,8 +381,7 @@ export default function PitchDetailClient({ initialPitch }) {
         setModalConfig({
             isOpen: true,
             title: "Change Supervisor",
-            message:
-                "Are you sure you want to unassign the current supervisor?",
+            message: "Are you sure you want to unassign the current supervisor?",
             isDanger: true,
             confirmText: "Yes, Unassign",
             onConfirm: async () => {
@@ -249,12 +397,11 @@ export default function PitchDetailClient({ initialPitch }) {
                             supervisorId: null,
                             supervisorDetails: null,
                         }));
+                        setShowSupervisorPicker(true);
                         router.refresh();
                     } else {
                         showErrorModal(
-                            res?.message ||
-                                res?.error ||
-                                "Failed to unassign supervisor"
+                            res?.message || res?.error || "Failed to unassign supervisor"
                         );
                     }
                 } catch (error) {
@@ -265,43 +412,69 @@ export default function PitchDetailClient({ initialPitch }) {
         });
     };
 
-    const handleAssignSupervisor = (supervisor) => {
+    const handleAssignSupervisor = (candidate) => {
         const pitchId = pitch?._id;
+        const candidateUserId = extractId(candidate?.userId || candidate?._id);
 
-        if (!pitchId) {
-            showErrorModal("Pitch ID missing!");
+        if (!pitchId || !candidateUserId) {
+            showErrorModal("Pitch ID or Supervisor ID missing!");
             return;
         }
 
         setModalConfig({
             isOpen: true,
             title: "Assign Supervisor",
-            message: `Are you sure you want to assign ${supervisor.name} as the Supervisor?`,
+            message: `Are you sure you want to assign ${candidate.name} as the Supervisor?`,
             isDanger: false,
             confirmText: "Assign",
             onConfirm: async () => {
                 closeModal();
                 try {
                     const supervisorData = {
-                        supervisorId: supervisor?.userId,
-                        name: supervisor.name,
-                        email: supervisor.email,
+                        supervisorId: candidateUserId,
+                        name: candidate.name,
+                        email: candidate.email,
                     };
 
                     const res = await assignSupervisor(pitchId, supervisorData);
 
                     if (res?.success) {
-                        setPitch((prev) => ({
-                            ...prev,
-                            supervisionStatus: "ASSIGNED",
-                            supervisor: res.supervisor || supervisorData,
-                        }));
+                        setPitch((prev) => {
+                            const existsInMembers = (prev.members || []).some(
+                                (m) => extractId(m.userId || m._id) === candidateUserId
+                            );
+                            const updatedMembers = existsInMembers
+                                ? (prev.members || []).map((m) =>
+                                    extractId(m.userId || m._id) === candidateUserId
+                                        ? { ...m, roleInTeam: "Supervisor" }
+                                        : m
+                                )
+                                : [
+                                    ...(prev.members || []),
+                                    {
+                                        userId: candidateUserId,
+                                        name: candidate.name,
+                                        email: candidate.email,
+                                        roleInTeam: "Supervisor",
+                                    },
+                                ];
+
+                            return {
+                                ...prev,
+                                supervisionStatus: "ASSIGNED",
+                                supervisorId: candidateUserId,
+                                supervisorDetails: {
+                                    name: candidate.name,
+                                    email: candidate.email,
+                                },
+                                members: updatedMembers,
+                            };
+                        });
+                        setShowSupervisorPicker(false);
                         router.refresh();
                     } else {
                         showErrorModal(
-                            res?.message ||
-                                res?.error ||
-                                "Failed to assign supervisor"
+                            res?.message || res?.error || "Failed to assign supervisor"
                         );
                     }
                 } catch (error) {
@@ -312,7 +485,6 @@ export default function PitchDetailClient({ initialPitch }) {
         });
     };
 
-    // Filter Join Requests
     const filteredRequests = (pitch?.joinRequests || []).filter((req) => {
         if (activeTab === "ALL") return true;
         return req.status === activeTab;
@@ -333,7 +505,7 @@ export default function PitchDetailClient({ initialPitch }) {
         "w-full rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-4 py-2 text-sm text-[#111827] placeholder-[#9CA3AF] outline-none transition-colors focus:border-[#B45309] focus:bg-[#FFFFFF]";
 
     return (
-        <div className="min-h-screen bg-[#FFFFFF] font-sans text-[#111827] ">
+        <div className="min-h-screen bg-[#FFFFFF] font-sans text-[#111827]">
             <div className="mx-auto max-w-350 space-y-6">
                 {/* Top Navigation & Action Header */}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E6EC] pb-4">
@@ -345,13 +517,38 @@ export default function PitchDetailClient({ initialPitch }) {
                         Back to My Pitches
                     </Link>
 
-                    <div className="flex items-center gap-3">
-                        {isEditing ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                        {isFinalized && pitch?.workspaceId && (
+                            <Link
+                                href={`/dashboard/student/my-pitches/${pitch.workspaceId}/workspace`}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] px-3.5 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A]"
+                            >
+                                Open Workspace <ExternalLink className="h-3.5 w-3.5" />
+                            </Link>
+                        )}
+
+                        {canFinalize && !isFinalized && (
+                            <button
+                                type="button"
+                                onClick={handleFinalizeWorkspace}
+                                disabled={finalizing}
+                                className="flex items-center gap-2 rounded-xl bg-[#78350F] px-4 py-2 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#451A03] disabled:opacity-50"
+                            >
+                                {finalizing ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Lock className="h-4 w-4" />
+                                )}
+                                Finalize & Lock
+                            </button>
+                        )}
+
+                        {isPitchOwner && isEditing ? (
                             <>
                                 <button
                                     type="button"
                                     onClick={() => setIsEditing(false)}
-                                    className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#F5F7FA] px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#ECEFF4]"
+                                    className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F5F7FA]"
                                 >
                                     <X className="h-4 w-4" /> Cancel
                                 </button>
@@ -369,29 +566,27 @@ export default function PitchDetailClient({ initialPitch }) {
                                     Save Changes
                                 </button>
                             </>
-                        ) : (
+                        ) : isPitchOwner ? (
                             <>
                                 <button
                                     type="button"
                                     onClick={() => setShowDeleteModal(true)}
-                                    className="flex items-center gap-2 rounded-xl border border-[#991B1B]/30 bg-[#FEF2F2] px-4 py-2 text-sm font-semibold text-[#991B1B] transition-colors hover:bg-[#FEE2E2]"
+                                    className="flex items-center gap-2 rounded-xl border border-[#E2E6EC] bg-[#FEF2F2] px-4 py-2 text-sm font-semibold text-[#991B1B] transition-colors hover:border-[#991B1B]/40"
                                 >
                                     <Trash2 className="h-4 w-4" /> Delete
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setIsEditing(true)}
-                                    className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FAF8F5] px-4 py-2 text-sm font-semibold text-[#111827] transition-colors hover:border-[#92400E] hover:bg-[#FEF3C7]/60"
+                                    onClick={startEditing}
+                                    className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#111827] transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7]/60"
                                 >
-                                    <Edit2 className="h-4 w-4 text-[#B45309]" />{" "}
-                                    Edit Pitch
+                                    <Edit2 className="h-4 w-4 text-[#B45309]" /> Edit Pitch
                                 </button>
                             </>
-                        )}
+                        ) : null}
                     </div>
                 </div>
 
-                {/* Error Banner */}
                 {errorMessage && (
                     <div className="flex items-center justify-between rounded-xl border border-[#991B1B]/30 bg-[#FEF2F2] p-4 text-sm font-medium text-[#991B1B]">
                         <div className="flex items-center gap-2">
@@ -485,8 +680,14 @@ export default function PitchDetailClient({ initialPitch }) {
                                     {pitch?.category || "Web Dev"}
                                 </span>
                                 <span className="inline-flex items-center gap-1.5 rounded-md border border-[#B45309]/30 bg-[#FEF3C7] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#92400E]">
-                                    <Clock className="h-3.5 w-3.5" /> MATCHING
+                                    <Clock className="h-3.5 w-3.5" />{" "}
+                                    {pitch?.status || "MATCHING"}
                                 </span>
+                                {isFinalized && (
+                                    <span className="inline-flex items-center gap-1.5 rounded-md border border-[#78350F]/30 bg-[#FEF3C7] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#78350F]">
+                                        <Lock className="h-3.5 w-3.5" /> LOCKED
+                                    </span>
+                                )}
                             </div>
 
                             <div className="flex items-center gap-3">
@@ -512,17 +713,15 @@ export default function PitchDetailClient({ initialPitch }) {
                                 </h4>
                                 <div className="flex flex-wrap gap-2">
                                     {Array.isArray(pitch?.requiredSkills) &&
-                                    pitch.requiredSkills.length > 0 ? (
-                                        pitch.requiredSkills.map(
-                                            (skill, index) => (
-                                                <span
-                                                    key={index}
-                                                    className="rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-semibold text-[#111827]"
-                                                >
-                                                    {skill}
-                                                </span>
-                                            )
-                                        )
+                                        pitch.requiredSkills.length > 0 ? (
+                                        pitch.requiredSkills.map((skill, index) => (
+                                            <span
+                                                key={index}
+                                                className="rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-semibold text-[#111827]"
+                                            >
+                                                {skill}
+                                            </span>
+                                        ))
                                     ) : (
                                         <span className="text-xs text-[#6B7280]">
                                             No specific skills listed.
@@ -544,24 +743,27 @@ export default function PitchDetailClient({ initialPitch }) {
                                 Team Members
                             </h3>
                             <span className="rounded-full border border-[#B45309]/30 bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#92400E]">
-                                {pitch?.members?.length || 0} Enrolled
+                                {members.length} Enrolled
                             </span>
                         </div>
 
-                        {pitch?.members?.length > 0 ? (
+                        {members.length > 0 ? (
                             <div className="space-y-3">
-                                {pitch.members.map((member, i) => {
-                                    const memberUserId = member.userId;
+                                {members.map((member, i) => {
+                                    const memberUserId = extractId(
+                                        member.userId || member._id
+                                    );
                                     const shortId = memberUserId
-                                        ? memberUserId.toString().slice(-4)
+                                        ? memberUserId.slice(-4)
                                         : `${i + 1}`;
-                                    const isSupervisorRole =
-                                        member.roleInTeam === "Supervisor" ||
-                                        member.role === "Supervisor";
+                                    const isCurrentSupervisor =
+                                        pitch?.supervisionStatus === "ASSIGNED" &&
+                                        supervisorId &&
+                                        memberUserId === supervisorId;
 
                                     return (
                                         <div
-                                            key={i}
+                                            key={memberUserId || i}
                                             className="flex flex-col justify-between gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3.5 transition-colors hover:border-[#92400E] sm:flex-row sm:items-center"
                                         >
                                             <div className="flex min-w-0 items-center gap-3">
@@ -589,27 +791,29 @@ export default function PitchDetailClient({ initialPitch }) {
                                                         "Member"}
                                                 </span>
 
-                                                {isSupervisorRole &&
-                                                    pitch.supervisionStatus !==
-                                                        "ASSIGNED" && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                handleAssignSupervisor(
-                                                                    member
-                                                                )
-                                                            }
-                                                            className="rounded-lg bg-[#B45309] px-3 py-1 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
-                                                        >
-                                                            Assign as Supervisor
-                                                        </button>
-                                                    )}
+                                                {!isCurrentSupervisor && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleAssignSupervisor({
+                                                                userId: memberUserId,
+                                                                name:
+                                                                    member.name ||
+                                                                    `Member (${shortId})`,
+                                                                email:
+                                                                    member.email ||
+                                                                    "No email available",
+                                                            })
+                                                        }
+                                                        className="rounded-lg border border-[#B45309]/40 bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-semibold text-[#92400E] transition-colors hover:bg-[#FEF3C7]"
+                                                    >
+                                                        Make Supervisor
+                                                    </button>
+                                                )}
 
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        setMemberToDelete(member)
-                                                    }
+                                                    onClick={() => setMemberToDelete(member)}
                                                     className="ml-auto rounded-lg p-1.5 text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B] sm:ml-0"
                                                     title="Remove Member"
                                                 >
@@ -629,105 +833,120 @@ export default function PitchDetailClient({ initialPitch }) {
 
                     {/* Supervisor Status Card */}
                     <div className="rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6">
-                        <div className="mb-4 flex items-center gap-3">
-                            <div className="rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] p-3 text-[#B45309]">
-                                <ShieldCheck className="h-6 w-6" />
-                            </div>
-                            <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
-                                    Supervisor Status
-                                </p>
-                                <h3
-                                    className={`text-xl font-bold ${
-                                        pitch.supervisionStatus === "ASSIGNED"
+                        <div className="mb-4 flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div className="rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] p-3 text-[#B45309]">
+                                    <ShieldCheck className="h-6 w-6" />
+                                </div>
+                                <div>
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
+                                        Supervisor Status
+                                    </p>
+                                    <h3
+                                        className={`text-xl font-bold ${pitch?.supervisionStatus === "ASSIGNED"
                                             ? "text-[#92400E]"
                                             : "text-[#B45309]"
-                                    }`}
-                                >
-                                    {pitch.supervisionStatus || "UNASSIGNED"}
-                                </h3>
+                                            }`}
+                                    >
+                                        {pitch?.supervisionStatus || "UNASSIGNED"}
+                                    </h3>
+                                </div>
                             </div>
+
+                            {pitch?.supervisionStatus !== "ASSIGNED" && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSupervisorPicker((prev) => !prev)}
+                                    className="rounded-xl bg-[#B45309] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
+                                >
+                                    {showSupervisorPicker ? "Close" : "Select Supervisor"}
+                                </button>
+                            )}
                         </div>
 
-                        {pitch.supervisionStatus === "ASSIGNED" &&
-                            (() => {
-                                const supervisor = pitch.members?.find(
-                                    (m) =>
-                                        m.roleInTeam === "Supervisor" ||
-                                        m.userId?.toString() ===
-                                            pitch.supervisorId?.toString()
-                                );
+                        {assignedSupervisor && (
+                            <div className="mt-4 border-t border-[#E2E6EC] pt-4">
+                                <div className="mb-2.5 flex items-center justify-between">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
+                                        Assigned Supervisor
+                                    </span>
 
-                                if (!supervisor) return null;
+                                    <div className="flex items-center gap-2">
+                                        <span className="inline-flex items-center rounded-full border border-[#B45309]/30 bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
+                                            Active
+                                        </span>
 
-                                return (
-                                    <div className="mt-4 border-t border-[#E2E6EC] pt-4">
-                                        <div className="mb-2.5 flex items-center justify-between">
-                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B7280]">
-                                                Assigned Supervisor
-                                            </span>
-
-                                            <div className="flex items-center gap-2">
-                                                <span className="inline-flex items-center rounded-full border border-[#B45309]/30 bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-semibold text-[#92400E]">
-                                                    Active
-                                                </span>
-
-                                                <button
-                                                    type="button"
-                                                    onClick={handleChangeSupervisor}
-                                                    className="text-xs font-semibold text-[#B45309] hover:underline"
-                                                >
-                                                    Change
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
-                                            <div className="relative shrink-0">
-                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] text-sm font-bold text-[#92400E]">
-                                                    {supervisor.name
-                                                        ? supervisor.name
-                                                              .charAt(0)
-                                                              .toUpperCase()
-                                                        : "S"}
-                                                </div>
-                                                <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#B45309] ring-2 ring-[#FFFFFF]" />
-                                            </div>
-
-                                            <div className="min-w-0 flex-1">
-                                                <h4 className="truncate text-sm font-semibold text-[#111827]">
-                                                    {supervisor.name || "N/A"}
-                                                </h4>
-                                                <div className="mt-0.5 flex items-center gap-1.5 text-[#6B7280]">
-                                                    <svg
-                                                        className="h-3.5 w-3.5 shrink-0 text-[#B45309]"
-                                                        fill="none"
-                                                        viewBox="0 0 24 24"
-                                                        stroke="currentColor"
-                                                    >
-                                                        <path
-                                                            strokeLinecap="round"
-                                                            strokeLinejoin="round"
-                                                            strokeWidth={2}
-                                                            d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                                                        />
-                                                    </svg>
-                                                    <p className="truncate font-mono text-xs text-[#4B5563]">
-                                                        {supervisor.email ||
-                                                            "No email available"}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={handleChangeSupervisor}
+                                            className="text-xs font-semibold text-[#B45309] hover:underline"
+                                        >
+                                            Change
+                                        </button>
                                     </div>
-                                );
-                            })()}
+                                </div>
 
-                        {pitch.supervisionStatus !== "ASSIGNED" && (
-                            <p className="mt-2 text-xs text-[#6B7280]">
-                                Select a team member with role Supervisor below
-                                to assign them.
-                            </p>
+                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] text-sm font-bold text-[#92400E]">
+                                        {assignedSupervisor.name
+                                            ? assignedSupervisor.name.charAt(0).toUpperCase()
+                                            : "S"}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <h4 className="truncate text-sm font-semibold text-[#111827]">
+                                            {assignedSupervisor.name || "N/A"}
+                                        </h4>
+                                        <p className="mt-0.5 truncate font-mono text-xs text-[#4B5563]">
+                                            {assignedSupervisor.email || "No email available"}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {pitch?.supervisionStatus !== "ASSIGNED" && (
+                            <div className="mt-3 space-y-2">
+                                <p className="text-xs text-[#6B7280]">
+                                    No supervisor assigned yet. Select from existing team
+                                    members or supervisor applicants.
+                                </p>
+
+                                {showSupervisorPicker && (
+                                    <div className="space-y-2 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
+                                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#374151]">
+                                            Choose Supervisor
+                                        </p>
+                                        {supervisorCandidates.length > 0 ? (
+                                            supervisorCandidates.map((cand) => (
+                                                <div
+                                                    key={cand.userId}
+                                                    className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E6EC] bg-[#FFFFFF] px-3 py-2"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-xs font-bold text-[#111827]">
+                                                            {cand.name}
+                                                        </p>
+                                                        <p className="truncate text-[11px] text-[#4B5563]">
+                                                            {cand.roleLabel} • {cand.source}
+                                                        </p>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAssignSupervisor(cand)}
+                                                        className="shrink-0 rounded-lg bg-[#B45309] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#92400E]"
+                                                    >
+                                                        Assign
+                                                    </button>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <p className="text-xs text-[#6B7280]">
+                                                No members or supervisor applicants available.
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         )}
                     </div>
                 </div>
@@ -740,7 +959,6 @@ export default function PitchDetailClient({ initialPitch }) {
                             Peer Join Requests
                         </h3>
 
-                        {/* Filter Pill Tabs */}
                         <div className="flex flex-wrap gap-1 rounded-xl border border-[#E2E6EC] bg-[#F5F7FA] p-1 text-xs font-semibold">
                             {[
                                 { key: "PENDING", label: `Pending (${pendingCount})` },
@@ -752,11 +970,10 @@ export default function PitchDetailClient({ initialPitch }) {
                                     key={tab.key}
                                     type="button"
                                     onClick={() => setActiveTab(tab.key)}
-                                    className={`rounded-lg px-3 py-1.5 transition-colors ${
-                                        activeTab === tab.key
-                                            ? "bg-[#B45309] font-bold text-[#FFFFFF]"
-                                            : "text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
-                                    }`}
+                                    className={`rounded-lg px-3 py-1.5 transition-colors ${activeTab === tab.key
+                                        ? "bg-[#B45309] font-bold text-[#FFFFFF]"
+                                        : "text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
+                                        }`}
                                 >
                                     {tab.label}
                                 </button>
@@ -764,7 +981,6 @@ export default function PitchDetailClient({ initialPitch }) {
                         </div>
                     </div>
 
-                    {/* Empty State / Request List */}
                     {filteredRequests.length > 0 ? (
                         <div className="space-y-3">
                             {filteredRequests.map((req) => {
@@ -775,8 +991,8 @@ export default function PitchDetailClient({ initialPitch }) {
                                     req.status === "PENDING"
                                         ? "border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]"
                                         : req.status === "ACCEPTED"
-                                          ? "border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]"
-                                          : "border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]";
+                                            ? "border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]"
+                                            : "border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]";
 
                                 return (
                                     <div
@@ -786,8 +1002,7 @@ export default function PitchDetailClient({ initialPitch }) {
                                         <div className="space-y-1">
                                             <div className="flex items-center gap-3">
                                                 <span className="text-sm font-semibold text-[#111827]">
-                                                    {req.applicantName ||
-                                                        "Unknown Applicant"}
+                                                    {req.applicantName || "Unknown Applicant"}
                                                 </span>
                                                 <span
                                                     className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${badgeStyle}`}
@@ -817,11 +1032,7 @@ export default function PitchDetailClient({ initialPitch }) {
                                                     <button
                                                         type="button"
                                                         disabled={isLoading}
-                                                        onClick={() =>
-                                                            handleAcceptRequest(
-                                                                reqId
-                                                            )
-                                                        }
+                                                        onClick={() => handleAcceptRequest(reqId)}
                                                         className="flex items-center gap-1 rounded-lg bg-[#B45309] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                                                     >
                                                         {isLoading ? (
@@ -836,14 +1047,11 @@ export default function PitchDetailClient({ initialPitch }) {
                                                         type="button"
                                                         disabled={isLoading}
                                                         onClick={() =>
-                                                            handleRejectOrDeleteRequest(
-                                                                reqId
-                                                            )
+                                                            handleRejectOrDeleteRequest(reqId)
                                                         }
                                                         className="flex items-center gap-1 rounded-lg bg-[#991B1B] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#7F1D1D] disabled:opacity-50"
                                                     >
-                                                        <X className="h-3.5 w-3.5" />{" "}
-                                                        Reject
+                                                        <X className="h-3.5 w-3.5" /> Reject
                                                     </button>
                                                 </>
                                             )}
@@ -852,9 +1060,7 @@ export default function PitchDetailClient({ initialPitch }) {
                                                 <button
                                                     type="button"
                                                     onClick={() =>
-                                                        handleRejectOrDeleteRequest(
-                                                            reqId
-                                                        )
+                                                        handleRejectOrDeleteRequest(reqId)
                                                     }
                                                     className="rounded-lg p-1.5 text-[#6B7280] transition-colors hover:bg-[#FEF2F2] hover:text-[#991B1B]"
                                                     title="Delete Request"
@@ -878,7 +1084,6 @@ export default function PitchDetailClient({ initialPitch }) {
                 </div>
             </div>
 
-            {/* Modals */}
             {showDeleteModal && (
                 <DeletePitchModal
                     isOpen={showDeleteModal}
@@ -909,13 +1114,9 @@ export default function PitchDetailClient({ initialPitch }) {
                         onClick={(e) => e.stopPropagation()}
                         className="relative w-full max-w-md space-y-4 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-6 text-[#111827]"
                     >
-                        <span
-                            aria-hidden="true"
-                            className="absolute inset-x-0 top-0 h-1 bg-[#78350F]"
-                        />
                         <h3 className="flex items-center gap-2 pt-1 text-base font-bold text-[#111827]">
-                            <AlertTriangle className="h-5 w-5 text-[#991B1B]" />{" "}
-                            Remove Team Member
+                            <AlertTriangle className="h-5 w-5 text-[#991B1B]" /> Remove
+                            Team Member
                         </h3>
                         <p className="text-xs leading-relaxed text-[#4B5563]">
                             Are you sure you want to remove{" "}
