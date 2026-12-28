@@ -12,16 +12,90 @@ import {
 } from "recharts";
 import { TrendingUp } from "lucide-react";
 
-export default function AdminGrowthAnalytics({ users = [], resources = [] }) {
+function formatShortDate(value) {
+    if (!value) return null;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return String(value);
+    return parsed.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+    });
+}
+
+function normalizeSeriesRows(rawRows, daysCount) {
+    const today = new Date();
+    const dataMap = new Map();
+
+    for (let i = daysCount - 1; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        const label = d.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+        });
+        dataMap.set(key, {
+            key,
+            date: label,
+            users: 0,
+            resources: 0,
+        });
+    }
+
+    if (Array.isArray(rawRows)) {
+        for (const row of rawRows) {
+            const rawDate =
+                row?.date || row?.day || row?._id || row?.createdAt || "";
+            const parsed = new Date(rawDate);
+            const key = Number.isNaN(parsed.getTime())
+                ? String(rawDate).slice(0, 10)
+                : parsed.toISOString().slice(0, 10);
+
+            const target = dataMap.get(key);
+            if (target) {
+                target.users += Number(row?.users ?? row?.newUsers ?? 0) || 0;
+                target.resources +=
+                    Number(
+                        row?.resources ??
+                        row?.uploadedResources ??
+                        row?.resourceCount ??
+                        0
+                    ) || 0;
+            }
+        }
+    }
+
+    return Array.from(dataMap.values()).map(({ date, users, resources }) => ({
+        date,
+        users,
+        resources,
+    }));
+}
+
+export default function AdminGrowthAnalytics({
+    growthSeries = null,
+    users = [],
+    resources = [],
+}) {
     const [timeRange, setTimeRange] = useState("7days"); // 7days or 30days
 
     const chartData = useMemo(() => {
         const daysCount = timeRange === "7days" ? 7 : 30;
+        const bffRows =
+            timeRange === "7days"
+                ? growthSeries?.["7d"] || growthSeries?.last7Days || growthSeries?.days7
+                : growthSeries?.["30d"] || growthSeries?.last30Days || growthSeries?.days30;
+
+        if (Array.isArray(bffRows) && bffRows.length > 0) {
+            return normalizeSeriesRows(bffRows, daysCount);
+        }
+
+        // Fallback when BFF series isn't supplied
         const dataMap = {};
         const today = new Date();
 
         for (let i = daysCount - 1; i >= 0; i--) {
-            const d = new Date();
+            const d = new Date(today);
             d.setDate(today.getDate() - i);
             const dateStr = d.toLocaleDateString("en-US", {
                 month: "short",
@@ -31,33 +105,21 @@ export default function AdminGrowthAnalytics({ users = [], resources = [] }) {
         }
 
         users.forEach((user) => {
-            const dateField = user.createdAt || user.created_at;
-            if (dateField) {
-                const userDate = new Date(dateField).toLocaleDateString(
-                    "en-US",
-                    { month: "short", day: "numeric" }
-                );
-                if (dataMap[userDate]) {
-                    dataMap[userDate].users += 1;
-                }
+            const dateStr = formatShortDate(user?.createdAt || user?.created_at);
+            if (dateStr && dataMap[dateStr]) {
+                dataMap[dateStr].users += 1;
             }
         });
 
         resources.forEach((res) => {
-            const dateField = res.createdAt || res.created_at;
-            if (dateField) {
-                const resDate = new Date(dateField).toLocaleDateString(
-                    "en-US",
-                    { month: "short", day: "numeric" }
-                );
-                if (dataMap[resDate]) {
-                    dataMap[resDate].resources += 1;
-                }
+            const dateStr = formatShortDate(res?.createdAt || res?.created_at);
+            if (dateStr && dataMap[dateStr]) {
+                dataMap[dateStr].resources += 1;
             }
         });
 
         return Object.values(dataMap);
-    }, [users, resources, timeRange]);
+    }, [growthSeries, users, resources, timeRange]);
 
     return (
         <div className="flex flex-col justify-between rounded-2xl border border-[#eaece2] bg-[#FFFFFF] p-4 text-[#111827] sm:p-6">
@@ -76,22 +138,20 @@ export default function AdminGrowthAnalytics({ users = [], resources = [] }) {
                     <button
                         type="button"
                         onClick={() => setTimeRange("7days")}
-                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                            timeRange === "7days"
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${timeRange === "7days"
                                 ? "bg-[#B45309] text-[#FFFFFF]"
                                 : "text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
-                        }`}
+                            }`}
                     >
                         Last 7 Days
                     </button>
                     <button
                         type="button"
                         onClick={() => setTimeRange("30days")}
-                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${
-                            timeRange === "30days"
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors ${timeRange === "30days"
                                 ? "bg-[#B45309] text-[#FFFFFF]"
                                 : "text-[#4B5563] hover:bg-[#FFFFFF] hover:text-[#111827]"
-                        }`}
+                            }`}
                     >
                         Last 30 Days
                     </button>

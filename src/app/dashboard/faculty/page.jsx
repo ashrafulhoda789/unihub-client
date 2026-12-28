@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
     Layers,
     BookOpen,
@@ -11,23 +11,41 @@ import {
     Clock,
     CheckCircle2,
     XCircle,
+    AlertCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { getPitchForSpecificUser } from '@/lib/api/myPitch';
-import { getResources } from '@/lib/api/curriculum';
-import { getClassroomResources } from '@/lib/api/classroom';
-import { getUserJoinRequests } from '@/lib/api/joinRequest';
 import { useSession } from '@/lib/auth-client';
+
+const API_BASE_URL = (
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    ''
+).replace(/\/$/, '');
 
 function getStatusBadgeStyle(status) {
     switch (status) {
         case 'APPROVED':
+        case 'ACCEPTED':
             return 'border border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]';
         case 'REJECTED':
             return 'border border-[#E2E6EC] bg-[#FEF2F2] text-[#991B1B]';
         default:
             return 'border border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]';
     }
+}
+
+function getPitchId(req) {
+    if (!req?.pitchId) return '';
+    return typeof req.pitchId === 'object'
+        ? req.pitchId?._id || req.pitchId?.id || ''
+        : String(req.pitchId);
+}
+
+function getRequestKey(req, idx, prefix) {
+    const pitchId = getPitchId(req);
+    const requestId = req?.requestId || req?.id || req?._id || '';
+    const status = String(req?.status || 'PENDING').toUpperCase();
+    return `${prefix}-${pitchId}-${requestId}-${status}-${idx}`;
 }
 
 export default function FacultyDashboardPage() {
@@ -38,66 +56,72 @@ export default function FacultyDashboardPage() {
     });
     const [joinRequests, setJoinRequests] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
     const { data: session, isPending } = useSession();
 
     const userId = session?.user?._id || session?.user?.id;
-    const userEmail = session?.user?.email;
+
+    const fetchDashboardData = useCallback(async () => {
+        if (!userId) {
+            setLoading(false);
+            return;
+        }
+
+        try {
+            setLoading(true);
+            setError(null);
+
+            const res = await fetch(`${API_BASE_URL}/api/dashboard/faculty`, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-user-id': String(userId),
+                },
+                cache: 'no-store',
+            });
+
+            if (!res.ok) {
+                throw new Error(`Failed to load faculty dashboard (${res.status})`);
+            }
+
+            const payload = await res.json();
+            const data = payload?.data || payload || {};
+
+            setStats({
+                pitches:
+                    typeof data.assignedPitchesCount === 'number'
+                        ? data.assignedPitchesCount
+                        : 0,
+                curriculums:
+                    typeof data.createdCurriculumCount === 'number'
+                        ? data.createdCurriculumCount
+                        : 0,
+                classroomResources:
+                    typeof data.classroomResourcesCount === 'number'
+                        ? data.classroomResourcesCount
+                        : 0,
+            });
+
+            const requestsList = Array.isArray(data.recentJoinRequestStatuses)
+                ? data.recentJoinRequestStatuses
+                : [];
+            setJoinRequests(requestsList.slice(0, 10));
+        } catch (err) {
+            console.error('Error loading dashboard data:', err);
+            setError(err?.message || 'Failed to load dashboard data');
+        } finally {
+            setLoading(false);
+        }
+    }, [userId]);
 
     useEffect(() => {
-        let active = true;
-
-        const fetchDashboardData = async () => {
-            try {
-                setLoading(true);
-
-                const [pitchRes, curriculumRes, classroomRes, joinReqRes] =
-                    await Promise.all([
-                        getPitchForSpecificUser(userId),
-                        getResources(userEmail),
-                        getClassroomResources(userEmail),
-                        getUserJoinRequests(userId, { limit: 5 }),
-                    ]);
-
-                if (!active) return;
-
-                const pitchesList = pitchRes?.data || pitchRes || [];
-                const curriculumsList =
-                    curriculumRes?.data || curriculumRes?.resources || [];
-                const classroomList =
-                    classroomRes?.data || classroomRes?.resources || [];
-                const requestsList =
-                    joinReqRes?.data || joinReqRes?.requests || [];
-
-                setStats({
-                    pitches: Array.isArray(pitchesList) ? pitchesList.length : 0,
-                    curriculums: Array.isArray(curriculumsList)
-                        ? curriculumsList.length
-                        : 0,
-                    classroomResources: Array.isArray(classroomList)
-                        ? classroomList.length
-                        : 0,
-                });
-
-                setJoinRequests(Array.isArray(requestsList) ? requestsList : []);
-            } catch (error) {
-                if (!active) return;
-                console.error('Error loading dashboard data:', error);
-            } finally {
-                if (active) setLoading(false);
-            }
-        };
-
-        if (userId && userEmail) {
+        if (userId) {
             fetchDashboardData();
         } else if (!isPending) {
             setLoading(false);
         }
-
-        return () => {
-            active = false;
-        };
-    }, [userId, userEmail, isPending]);
+    }, [userId, isPending, fetchDashboardData]);
 
     const statCards = [
         {
@@ -127,7 +151,7 @@ export default function FacultyDashboardPage() {
     ];
 
     return (
-        <div className="mx-auto max-w-350 space-y-8 bg-[#FFFFFF] text-[#111827] ">
+        <div className="mx-auto max-w-350 space-y-8 bg-[#FFFFFF] text-[#111827]">
             {/* Header Section */}
             <div className="relative overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-6">
                 <span
@@ -142,6 +166,22 @@ export default function FacultyDashboardPage() {
                 </p>
             </div>
 
+            {error && (
+                <div className="flex items-center justify-between gap-4 rounded-2xl border border-[#991B1B]/30 bg-[#FEF2F2] p-4 text-xs text-[#991B1B] sm:text-sm">
+                    <div className="flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        <span>{error}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={fetchDashboardData}
+                        className="shrink-0 rounded-lg bg-[#991B1B] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#7F1D1D]"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
+
             {/* Stat Cards Section */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
                 {statCards.map((card) => {
@@ -149,11 +189,11 @@ export default function FacultyDashboardPage() {
                     return (
                         <div
                             key={card.label}
-                            className="relative flex items-center justify-between overflow-hidden rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FFFFFF] p-5 transition-colors hover:border-[#92400E]"
+                            className="relative flex items-center justify-between overflow-hidden rounded-2xl border-t-4 border-[#fe7520] bg-[#FFFFFF] p-5 shadow-md transition-colors hover:border-[#92400E]"
                         >
                             <span
                                 aria-hidden="true"
-                                className={`absolute inset-x-0 top-0 h-1 `}
+                                className="absolute inset-x-0 top-0 h-1"
                             />
                             <div className="space-y-1 pt-1">
                                 <p className="text-xs font-semibold uppercase tracking-wider text-[#4B5563]">
@@ -179,7 +219,7 @@ export default function FacultyDashboardPage() {
             <section className="relative space-y-4 overflow-hidden rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-4 sm:p-6">
                 <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-1 "
+                    className="absolute inset-x-0 top-0 h-1"
                 />
 
                 <div className="flex items-center justify-between pt-1">
@@ -225,19 +265,16 @@ export default function FacultyDashboardPage() {
                                         const status = (
                                             req.status || 'PENDING'
                                         ).toUpperCase();
-                                        const pitchId =
-                                            typeof req.pitchId === 'object'
-                                                ? req.pitchId?._id || req.pitchId?.id
-                                                : req.pitchId;
+                                        const pitchId = getPitchId(req);
 
                                         return (
                                             <tr
-                                                key={req._id || idx}
+                                                key={getRequestKey(req, idx, 'row')}
                                                 className="transition-colors hover:bg-[#FAF8F5]"
                                             >
                                                 <td className="px-4 py-3.5 font-semibold text-[#111827]">
-                                                    {req.pitchTitle ||
-                                                        req.title ||
+                                                    {req.title ||
+                                                        req.pitchTitle ||
                                                         req.pitchId?.title ||
                                                         'Untitled Pitch'}
                                                 </td>
@@ -248,15 +285,18 @@ export default function FacultyDashboardPage() {
                                                     <span
                                                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${getStatusBadgeStyle(status)}`}
                                                     >
-                                                        {status === 'APPROVED' && (
-                                                            <CheckCircle2 className="h-3 w-3" />
-                                                        )}
+                                                        {(status === 'APPROVED' ||
+                                                            status === 'ACCEPTED') && (
+                                                                <CheckCircle2 className="h-3 w-3" />
+                                                            )}
                                                         {status === 'REJECTED' && (
                                                             <XCircle className="h-3 w-3" />
                                                         )}
-                                                        {status === 'PENDING' && (
-                                                            <Clock className="h-3 w-3" />
-                                                        )}
+                                                        {status !== 'APPROVED' &&
+                                                            status !== 'ACCEPTED' &&
+                                                            status !== 'REJECTED' && (
+                                                                <Clock className="h-3 w-3" />
+                                                            )}
                                                         {status}
                                                     </span>
                                                 </td>
@@ -287,14 +327,11 @@ export default function FacultyDashboardPage() {
                                 const status = (
                                     req.status || 'PENDING'
                                 ).toUpperCase();
-                                const pitchId =
-                                    typeof req.pitchId === 'object'
-                                        ? req.pitchId?._id || req.pitchId?.id
-                                        : req.pitchId;
+                                const pitchId = getPitchId(req);
 
                                 return (
                                     <div
-                                        key={req._id || idx}
+                                        key={getRequestKey(req, idx, 'card')}
                                         className="space-y-3 rounded-2xl border border-[#E2E6EC] bg-[#FFFFFF] p-4"
                                     >
                                         <div className="flex items-start justify-between gap-2">
@@ -303,8 +340,8 @@ export default function FacultyDashboardPage() {
                                                     {req.category || 'General'}
                                                 </span>
                                                 <h3 className="mt-0.5 text-sm font-bold text-[#111827]">
-                                                    {req.pitchTitle ||
-                                                        req.title ||
+                                                    {req.title ||
+                                                        req.pitchTitle ||
                                                         req.pitchId?.title ||
                                                         'Untitled Pitch'}
                                                 </h3>
@@ -312,15 +349,18 @@ export default function FacultyDashboardPage() {
                                             <span
                                                 className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${getStatusBadgeStyle(status)}`}
                                             >
-                                                {status === 'APPROVED' && (
-                                                    <CheckCircle2 className="h-2.5 w-2.5" />
-                                                )}
+                                                {(status === 'APPROVED' ||
+                                                    status === 'ACCEPTED') && (
+                                                        <CheckCircle2 className="h-2.5 w-2.5" />
+                                                    )}
                                                 {status === 'REJECTED' && (
                                                     <XCircle className="h-2.5 w-2.5" />
                                                 )}
-                                                {status === 'PENDING' && (
-                                                    <Clock className="h-2.5 w-2.5" />
-                                                )}
+                                                {status !== 'APPROVED' &&
+                                                    status !== 'ACCEPTED' &&
+                                                    status !== 'REJECTED' && (
+                                                        <Clock className="h-2.5 w-2.5" />
+                                                    )}
                                                 {status}
                                             </span>
                                         </div>

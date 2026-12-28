@@ -14,9 +14,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from '@/lib/auth-client';
-import { getPitchForSpecificUser } from '@/lib/api/myPitch';
-import { getWorkspaceTasks } from '@/lib/api/tasks';
-import { getOwnerIncomingRequests } from '@/lib/api/joinRequest';
+
+const API_BASE_URL = (
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    ''
+).replace(/\/$/, '');
 
 function isTaskCompleted(task) {
     const status = (task?.status || task?.state || '').toUpperCase();
@@ -30,8 +33,11 @@ export default function StudentDashboardPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
-    // Dashboard Data States
-    const [assignedPitches, setAssignedPitches] = useState([]);
+    const [stats, setStats] = useState({
+        assignedPitchesCount: 0,
+        totalTasks: 0,
+        completedTasks: 0,
+    });
     const [workspaceTasks, setWorkspaceTasks] = useState([]);
     const [incomingRequests, setIncomingRequests] = useState([]);
 
@@ -45,45 +51,55 @@ export default function StudentDashboardPage() {
             setLoading(true);
             setError(null);
 
-            const [pitchRes, requestRes] = await Promise.all([
-                getPitchForSpecificUser(userId),
-                getOwnerIncomingRequests(userId),
-            ]);
+            const endpoint = `${API_BASE_URL}/api/dashboard/student`;
+            const res = await fetch(endpoint, {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-user-id': String(userId),
+                },
+                cache: 'no-store',
+            });
 
-            const userPitches = pitchRes?.success
-                ? pitchRes.data || pitchRes.pitches || []
-                : Array.isArray(pitchRes)
-                  ? pitchRes
-                  : pitchRes?.data || [];
-            setAssignedPitches(userPitches);
+            if (!res.ok) {
+                throw new Error(`Failed to load dashboard (${res.status})`);
+            }
 
-            const requestsData = requestRes?.success
-                ? requestRes.data || requestRes.requests || []
-                : Array.isArray(requestRes)
-                  ? requestRes
-                  : requestRes?.data || [];
-            setIncomingRequests(requestsData);
+            const payload = await res.json();
+            const data = payload?.data || payload || {};
 
-            // Fetch tasks for all pitch workspaces in parallel
-            const taskResults = await Promise.all(
-                userPitches.map(async (pitch) => {
-                    const wsId = pitch.workspaceId || pitch._id || pitch.id;
-                    if (!wsId) return [];
-                    const taskRes = await getWorkspaceTasks(wsId);
-                    const tasksData = taskRes?.success
-                        ? taskRes.data || taskRes.tasks || []
-                        : Array.isArray(taskRes)
-                          ? taskRes
-                          : taskRes?.data || [];
-                    if (!Array.isArray(tasksData)) return [];
-                    return tasksData.map((t) => ({
-                        ...t,
-                        workspaceId: wsId,
-                        pitchId: pitch._id || pitch.id,
-                    }));
-                })
-            );
-            setWorkspaceTasks(taskResults.flat());
+            const tasksList = Array.isArray(data.newAssignedTasks)
+                ? data.newAssignedTasks
+                : Array.isArray(data.workspaceTasks)
+                    ? data.workspaceTasks
+                    : [];
+
+            const requestsList = Array.isArray(data.pitchJoiningRequests)
+                ? data.pitchJoiningRequests
+                : Array.isArray(data.incomingRequests)
+                    ? data.incomingRequests
+                    : [];
+
+            const completedFromApi =
+                typeof data.completedTasks === 'number'
+                    ? data.completedTasks
+                    : tasksList.filter(isTaskCompleted).length;
+
+            const totalTasksFromApi =
+                typeof data.totalTasks === 'number'
+                    ? data.totalTasks
+                    : tasksList.length;
+
+            setStats({
+                assignedPitchesCount:
+                    typeof data.assignedPitchesCount === 'number'
+                        ? data.assignedPitchesCount
+                        : 0,
+                totalTasks: totalTasksFromApi,
+                completedTasks: completedFromApi,
+            });
+            setWorkspaceTasks(tasksList);
+            setIncomingRequests(requestsList);
         } catch (err) {
             setError(err?.message || 'Failed to load dashboard data');
         } finally {
@@ -94,14 +110,6 @@ export default function StudentDashboardPage() {
     useEffect(() => {
         fetchDashboardData();
     }, [fetchDashboardData]);
-
-    // Stat Calculations
-    const totalAssignedPitch = assignedPitches.length;
-    const totalSelfAssignedTask = workspaceTasks.length;
-    const totalCompletedTask = useMemo(
-        () => workspaceTasks.filter(isTaskCompleted).length,
-        [workspaceTasks]
-    );
 
     const previewTasks = useMemo(() => workspaceTasks.slice(0, 4), [workspaceTasks]);
     const previewRequests = useMemo(
@@ -135,7 +143,7 @@ export default function StudentDashboardPage() {
     }
 
     return (
-        <div className="mx-auto max-w-7xl space-y-8 bg-[#FFFFFF]  text-[#111827] ">
+        <div className="mx-auto max-w-7xl space-y-8 bg-[#FFFFFF] text-[#111827]">
             {/* Page Header */}
             <div className="border-b border-[#E2E6EC] pb-6">
                 <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
@@ -148,14 +156,13 @@ export default function StudentDashboardPage() {
 
             {/* 1. Stat Cards Section */}
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-                {/* Total Assigned Pitch */}
-                <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 hover:border-[#92400E]">
+                <div className="flex items-center justify-between rounded-2xl border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 shadow-md hover:border-[#92400E]">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                             Assigned Pitches
                         </p>
                         <h3 className="mt-2 text-3xl font-extrabold text-[#111827]">
-                            {totalAssignedPitch}
+                            {stats.assignedPitchesCount}
                         </h3>
                     </div>
                     <div className="rounded-xl border border-[#B45309]/25 bg-[#FEF3C7] p-3 text-[#B45309]">
@@ -163,14 +170,13 @@ export default function StudentDashboardPage() {
                     </div>
                 </div>
 
-                {/* Total Tasks */}
-                <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 hover:border-[#92400E]">
+                <div className="flex items-center justify-between rounded-2xl border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 shadow-md hover:border-[#92400E]">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                             Total Tasks
                         </p>
                         <h3 className="mt-2 text-3xl font-extrabold text-[#111827]">
-                            {totalSelfAssignedTask}
+                            {stats.totalTasks}
                         </h3>
                     </div>
                     <div className="rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] p-3 text-[#92400E]">
@@ -178,14 +184,13 @@ export default function StudentDashboardPage() {
                     </div>
                 </div>
 
-                {/* Total Completed Tasks */}
-                <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 hover:border-[#92400E]">
+                <div className="flex items-center justify-between rounded-2xl border-t-4 border-[#fe7520] bg-[#FAF8F5] p-5 shadow-md hover:border-[#92400E]">
                     <div>
                         <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280]">
                             Completed Tasks
                         </p>
                         <h3 className="mt-2 text-3xl font-extrabold text-[#111827]">
-                            {totalCompletedTask}
+                            {stats.completedTasks}
                         </h3>
                     </div>
                     <div className="rounded-xl border border-[#78350F]/25 bg-[#FEF3C7] p-3 text-[#78350F]">
@@ -228,11 +233,10 @@ export default function StudentDashboardPage() {
                                                 {task.title || task.name}
                                             </h4>
                                             <span
-                                                className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                                                    done
+                                                className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${done
                                                         ? 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]'
                                                         : 'border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]'
-                                                }`}
+                                                    }`}
                                             >
                                                 {task.status || 'Pending'}
                                             </span>
@@ -248,16 +252,13 @@ export default function StudentDashboardPage() {
                                             <span>
                                                 Due:{' '}
                                                 {task.dueDate
-                                                    ? new Date(
-                                                          task.dueDate
-                                                      ).toLocaleDateString()
+                                                    ? new Date(task.dueDate).toLocaleDateString()
                                                     : 'N/A'}
                                             </span>
 
                                             <Link
-                                                href={`/dashboard/student/my-pitches/${
-                                                    task.workspaceId || task._id
-                                                }/workspace`}
+                                                href={`/dashboard/student/my-pitches/${task.workspaceId || task._id
+                                                    }/workspace`}
                                                 className="inline-flex items-center gap-1 font-semibold text-[#B45309] transition-colors hover:text-[#92400E]"
                                             >
                                                 View <ExternalLink size={12} />
@@ -328,8 +329,7 @@ export default function StudentDashboardPage() {
                                         </span>
                                         <p className="line-clamp-2 italic text-[#4B5563]">
                                             &quot;
-                                            {req.message ||
-                                                'No statement provided.'}
+                                            {req.message || 'No statement provided.'}
                                             &quot;
                                         </p>
                                     </div>
@@ -343,9 +343,8 @@ export default function StudentDashboardPage() {
                                         </span>
 
                                         <Link
-                                            href={`/pitches/${
-                                                req.pitchId || req.pitch?._id
-                                            }`}
+                                            href={`/pitches/${req.pitchId || req.pitch?._id
+                                                }`}
                                             className="inline-flex items-center gap-1 font-semibold text-[#B45309] transition-colors hover:text-[#92400E]"
                                         >
                                             View Pitch <ExternalLink size={12} />

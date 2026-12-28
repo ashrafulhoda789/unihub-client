@@ -1,12 +1,37 @@
 export const dynamic = 'force-dynamic';
 
 import React from 'react';
-import { getAllPitches } from '@/lib/api/myPitch';
-import { getPublicCurriculum } from '@/lib/api/curriculum';
-import { getPublicClassroomResources } from '@/lib/api/classroom';
-import { getUserList } from '@/lib/api/users';
 import { Users, FileText, BookOpen, Layers } from 'lucide-react';
 import AdminGrowthAnalyticsClient from '@/components/dashboard/AdminGrowthAnalyticsClient';
+
+const API_BASE_URL = (
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    process.env.NEXT_PUBLIC_BACKEND_URL ||
+    ''
+).replace(/\/$/, '');
+
+async function getAdminDashboardData() {
+    const headers = {
+        'Content-Type': 'application/json',
+    };
+
+    if (process.env.INTERNAL_API_SECRET) {
+        headers['x-internal-secret'] = process.env.INTERNAL_API_SECRET;
+    }
+
+    const res = await fetch(`${API_BASE_URL}/api/dashboard/admin`, {
+        method: 'GET',
+        headers,
+        cache: 'no-store',
+    });
+
+    if (!res.ok) {
+        throw new Error(`Failed to fetch admin dashboard (${res.status})`);
+    }
+
+    const payload = await res.json();
+    return payload?.data || payload || {};
+}
 
 const AdminDashboardPage = async () => {
     let totalUsers = 0;
@@ -15,65 +40,31 @@ const AdminDashboardPage = async () => {
     let totalClassroom = 0;
     let latestPitches = [];
     let latestResources = [];
-    let rawUsersList = [];
-    let combinedResources = [];
+    let growthSeries = null;
 
     try {
-        const usersData = await getUserList();
-        rawUsersList =
-            usersData?.users ||
-            usersData?.data ||
-            (Array.isArray(usersData) ? usersData : []);
-        totalUsers = usersData?.total || rawUsersList.length || 0;
+        const data = await getAdminDashboardData();
 
-        const pitchesData = await getAllPitches({ page: 1, limit: 4 });
-        totalPitches = pitchesData?.total || pitchesData?.pitches?.length || 0;
-        latestPitches = pitchesData?.pitches || pitchesData?.data || [];
+        totalUsers = data.totalUsers ?? 0;
+        totalPitches = data.totalPitches ?? 0;
+        totalCurriculum = data.curriculumResourcesCount ?? 0;
+        totalClassroom = data.classroomResourcesCount ?? 0;
 
-        const curriculumData = await getPublicCurriculum('All', 'All', '', 1, 100);
-        totalCurriculum =
-            curriculumData?.total || curriculumData?.data?.length || 0;
-        const curriculumList = (
-            curriculumData?.data ||
-            curriculumData ||
-            []
-        ).map((item) => ({
-            ...item,
-            resourceType: 'Curriculum',
-        }));
+        latestPitches = Array.isArray(data.latestPitches)
+            ? data.latestPitches.slice(0, 4)
+            : [];
 
-        const classroomData = await getPublicClassroomResources(
-            'All',
-            'All',
-            'All',
-            '',
-            1,
-            100
-        );
-        totalClassroom =
-            classroomData?.total || classroomData?.data?.length || 0;
-        const classroomList = (
-            classroomData?.data ||
-            classroomData ||
-            []
-        ).map((item) => ({
-            ...item,
-            resourceType: 'Classroom',
-        }));
+        latestResources = Array.isArray(data.latestResources)
+            ? data.latestResources.slice(0, 4)
+            : [];
 
-        combinedResources = [...curriculumList, ...classroomList];
-
-        const sortedResources = [...combinedResources];
-        sortedResources.sort(
-            (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-        );
-        latestResources = sortedResources.slice(0, 4);
+        growthSeries = data.growthSeries || null;
     } catch (error) {
         console.error('Dashboard data fetch error:', error);
     }
 
     return (
-        <div className="mx-auto max-w-350 space-y-6 bg-[#FFFFFF]  text-[#111827]">
+        <div className="mx-auto max-w-350 space-y-6 bg-[#FFFFFF] text-[#111827]">
             {/* Page Header */}
             <div className="flex flex-col gap-1 border-b border-[#E2E6EC] pb-5">
                 <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
@@ -108,10 +99,11 @@ const AdminDashboardPage = async () => {
                 />
             </div>
 
-            {/* Analytics Section (Growth Chart) - Dynamic Data Passed */}
+            {/* Analytics Section (Growth Chart) - Single BFF Payload */}
             <AdminGrowthAnalyticsClient
-                users={rawUsersList}
-                resources={combinedResources}
+                growthSeries={growthSeries}
+                users={[]}
+                resources={[]}
             />
 
             {/* Tables Section (Latest Pitches & Resources) */}
@@ -129,9 +121,9 @@ const AdminDashboardPage = async () => {
 
                     <div className="block space-y-3.5 md:hidden">
                         {latestPitches.length > 0 ? (
-                            latestPitches.map((pitch) => (
+                            latestPitches.map((pitch, idx) => (
                                 <div
-                                    key={pitch._id || pitch.id}
+                                    key={pitch._id || pitch.id || idx}
                                     className="space-y-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-4"
                                 >
                                     <div className="flex items-start justify-between gap-2">
@@ -165,9 +157,9 @@ const AdminDashboardPage = async () => {
                             </thead>
                             <tbody className="divide-y divide-[#E2E6EC] text-sm">
                                 {latestPitches.length > 0 ? (
-                                    latestPitches.map((pitch) => (
+                                    latestPitches.map((pitch, idx) => (
                                         <tr
-                                            key={pitch._id || pitch.id}
+                                            key={pitch._id || pitch.id || idx}
                                             className="transition-colors hover:bg-[#FAF8F5]"
                                         >
                                             <td className="max-w-[180px] truncate px-3 py-4 font-medium text-[#111827]">
@@ -225,13 +217,13 @@ const AdminDashboardPage = async () => {
                                         </p>
                                     </div>
                                     <span
-                                        className={`whitespace-nowrap rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-wider sm:px-2.5 sm:text-[10px] ${
-                                            res.resourceType === 'Classroom'
+                                        className={`whitespace-nowrap rounded-md border px-2 py-1 text-[9px] font-bold uppercase tracking-wider sm:px-2.5 sm:text-[10px] ${String(res.resourceType || '').toLowerCase() ===
+                                                'classroom'
                                                 ? 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]'
                                                 : 'border-[#78350F]/30 bg-[#F5F7FA] text-[#78350F]'
-                                        }`}
+                                            }`}
                                     >
-                                        {res.resourceType}
+                                        {res.resourceType || 'Curriculum'}
                                     </span>
                                 </div>
                             ))
@@ -248,7 +240,7 @@ const AdminDashboardPage = async () => {
 };
 
 const StatCard = ({ title, count, icon }) => (
-    <div className="flex items-center justify-between rounded-2xl shadow-md border-t-4 border-[#92400E] bg-[#FAF8F5] p-4 sm:p-6">
+    <div className="flex items-center justify-between rounded-2xl border-t-4 border-[#92400E] bg-[#FAF8F5] p-4 shadow-md sm:p-6">
         <div className="min-w-0 flex-1">
             <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] sm:text-[11px]">
                 {title}
