@@ -118,12 +118,7 @@ export default function StudentDashboardPage() {
     );
 
     if (loading) {
-        return (
-            <div className="flex min-h-[450px] flex-col items-center justify-center bg-[#FFFFFF] text-[#4B5563]">
-                <Loader2 size={38} className="mb-3 animate-spin text-[#B45309]" />
-                <p className="text-sm font-medium">Loading your dashboard...</p>
-            </div>
-        );
+        return <StudentDashboardSkeleton />;
     }
 
     if (error) {
@@ -143,7 +138,7 @@ export default function StudentDashboardPage() {
     }
 
     return (
-        <div className="mx-auto max-w-7xl space-y-8 bg-[#FFFFFF] text-[#111827]">
+        <div className="mx-auto max-w-350 space-y-8 bg-[#FFFFFF] text-[#111827]">
             {/* Page Header */}
             <div className="border-b border-[#E2E6EC] pb-6">
                 <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl">
@@ -234,8 +229,8 @@ export default function StudentDashboardPage() {
                                             </h4>
                                             <span
                                                 className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${done
-                                                        ? 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]'
-                                                        : 'border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]'
+                                                    ? 'border-[#B45309]/30 bg-[#FEF3C7] text-[#92400E]'
+                                                    : 'border-[#D1D5DB] bg-[#F5F7FA] text-[#4B5563]'
                                                     }`}
                                             >
                                                 {task.status || 'Pending'}
@@ -355,6 +350,69 @@ export default function StudentDashboardPage() {
                         )}
                     </div>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+
+function StudentDashboardSkeleton() {
+    return (
+        <div className="mx-auto max-w-350 space-y-8 bg-[#FFFFFF] text-[#111827]">
+            {/* Page Header Skeleton */}
+            <div className="border-b border-[#E2E6EC] pb-6">
+                <div className="h-8 w-64 animate-pulse rounded-lg bg-[#FAF8F5]" />
+                <div className="mt-2.5 h-4 w-96 max-w-full animate-pulse rounded-md bg-[#F5F7FA]" />
+            </div>
+
+            {/* 1. Stat Cards Skeleton */}
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                    <div
+                        key={idx}
+                        className="flex items-center justify-between rounded-2xl border-t-4 border-[#fe7520]/60 bg-[#FAF8F5] p-5 shadow-md"
+                    >
+                        <div className="space-y-3">
+                            <div className="h-3 w-28 animate-pulse rounded bg-[#E2E6EC]" />
+                            <div className="h-8 w-16 animate-pulse rounded-md bg-[#E2E6EC]" />
+                        </div>
+                        <div className="h-12 w-12 animate-pulse rounded-xl bg-[#FEF3C7]" />
+                    </div>
+                ))}
+            </div>
+
+            {/* 2. Two-Column Split Skeleton */}
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                {Array.from({ length: 2 }).map((_, colIdx) => (
+                    <div
+                        key={colIdx}
+                        className="flex flex-col rounded-2xl border border-[#eaece2] bg-[#FAF8F5] p-5 sm:p-6"
+                    >
+                        <div className="mb-4 flex items-center justify-between border-b border-[#E2E6EC] pb-4">
+                            <div className="h-5 w-44 animate-pulse rounded bg-[#E2E6EC]" />
+                            <div className="h-5 w-8 animate-pulse rounded-full bg-[#FEF3C7]" />
+                        </div>
+
+                        <div className="space-y-3">
+                            {Array.from({ length: 3 }).map((__, rowIdx) => (
+                                <div
+                                    key={rowIdx}
+                                    className="space-y-3 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-4"
+                                >
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="h-4 w-3/5 animate-pulse rounded bg-[#F5F7FA]" />
+                                        <div className="h-5 w-16 animate-pulse rounded-md bg-[#FEF3C7]" />
+                                    </div>
+                                    <div className="h-12 animate-pulse rounded-xl bg-[#FAF8F5]" />
+                                    <div className="flex items-center justify-between border-t border-[#E2E6EC] pt-2.5">
+                                        <div className="h-3 w-28 animate-pulse rounded bg-[#F5F7FA]" />
+                                        <div className="h-3 w-20 animate-pulse rounded bg-[#F5F7FA]" />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ))}
             </div>
         </div>
     );

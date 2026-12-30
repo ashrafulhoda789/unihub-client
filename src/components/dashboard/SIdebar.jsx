@@ -83,7 +83,7 @@ export default function Sidebar() {
                         <GraduationCap className="h-4 w-4" />
                     </div>
                     <span>
-                        Uni<span className="text-[#B45309]">Hub</span>
+                        UNI<span className="text-[#B45309]">HUB</span>
                     </span>
                 </Link>
 
@@ -127,7 +127,7 @@ export default function Sidebar() {
                                 <GraduationCap className="h-5 w-5" />
                             </div>
                             <span>
-                                Uni<span className="text-[#B45309]">Hub</span>
+                                UNI<span className="text-[#B45309]">HUB</span>
                             </span>
                         </Link>
                     </div>

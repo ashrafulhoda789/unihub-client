@@ -26,7 +26,7 @@ export default function Footer() {
                                 <GraduationCap className="h-5 w-5" />
                             </div>
                             <span>
-                                Uni<span className="text-[#F59E0B]">Hub</span>
+                                UNI<span className="text-[#F59E0B]">HUB</span>
                             </span>
                         </Link>
                         <p className="text-xs leading-relaxed text-[#A1A8B3]">
