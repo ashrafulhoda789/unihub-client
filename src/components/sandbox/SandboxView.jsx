@@ -17,6 +17,43 @@ import DeleteConfirmModal from "./DeleteConfirmModal";
 import { useSession } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
+function detectInputRequirements(code, lang) {
+    if (!code) return { needsInput: false, count: 0 };
+
+    // Strip single-line and block comments so commented-out input calls don't trigger prompts
+    const stripped = code
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .replace(/\/\/.*$/gm, " ")
+        .replace(/#.*$/gm, " ");
+
+    if (lang === "python") {
+        const matches = stripped.match(/\binput\s*\(/g);
+        return { needsInput: Boolean(matches), count: matches?.length || 0 };
+    }
+
+    if (lang === "c++" || lang === "c") {
+        const cinMatches = stripped.match(/\bcin\s*>>/g) || [];
+        const scanfMatches = stripped.match(/\bscanf\s*\(/g) || [];
+        const getsMatches = stripped.match(/\b(gets|fgets)\s*\(/g) || [];
+        const total = cinMatches.length + scanfMatches.length + getsMatches.length;
+        return { needsInput: total > 0, count: total };
+    }
+
+    if (lang === "java") {
+        const matches = stripped.match(
+            /\bnext(Line|Int|Double|Float|Boolean|Byte|Short|Long)?\s*\(/g
+        );
+        return { needsInput: Boolean(matches), count: matches?.length || 0 };
+    }
+
+    if (lang === "javascript" || lang === "typescript") {
+        const matches = stripped.match(/\b(prompt|readline|question)\s*\(/g);
+        return { needsInput: Boolean(matches), count: matches?.length || 0 };
+    }
+
+    return { needsInput: false, count: 0 };
+}
+
 export default function SandboxView() {
     const [files, setFiles] = useState(initialFiles);
     const [activeFileId, setActiveFileId] = useState("file-1");
@@ -24,6 +61,11 @@ export default function SandboxView() {
     const [output, setOutput] = useState("");
     const [error, setError] = useState(null);
     const [isRunning, setIsRunning] = useState(false);
+
+    // Interactive Console Input States
+    const [isWaitingForInput, setIsWaitingForInput] = useState(false);
+    const [collectedInputs, setCollectedInputs] = useState([]);
+    const [expectedInputCount, setExpectedInputCount] = useState(1);
 
     // Responsive Sidebar State
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -98,7 +140,7 @@ export default function SandboxView() {
     };
 
     const getLanguageFromExtension = (fileName) => {
-        const ext = fileName?.split(".").pop().toLowerCase();
+        const ext = fileName?.split(".").pop()?.toLowerCase();
         switch (ext) {
             case "cpp":
             case "cc":
@@ -209,10 +251,11 @@ export default function SandboxView() {
         setFileToDeleteId(null);
     };
 
-    const handleRunCode = async () => {
+    const executeWithStdin = async (stdinValue) => {
         if (!activeFile) return;
 
         setIsRunning(true);
+        setIsWaitingForInput(false);
         setOutput("");
         setError(null);
 
@@ -226,6 +269,7 @@ export default function SandboxView() {
                     language: lang,
                     fileName: activeFile.name,
                     content: activeFile.content,
+                    stdin: stdinValue,
                 }),
             });
 
@@ -234,8 +278,9 @@ export default function SandboxView() {
             if (data.run) {
                 if (data.run.stderr) setError(data.run.stderr);
                 if (data.run.stdout) setOutput(data.run.stdout);
-                else if (!data.run.stderr)
+                else if (!data.run.stderr) {
                     setOutput("Program executed successfully with no output.");
+                }
             } else if (data.message || data.error) {
                 setError(data.message || data.error);
             } else {
@@ -245,7 +290,50 @@ export default function SandboxView() {
             setError("Execution Error: " + err.message);
         } finally {
             setIsRunning(false);
+            setCollectedInputs([]);
         }
+    };
+
+    const handleRunCode = async () => {
+        if (!activeFile || isRunning) return;
+
+        const { lang } = getLanguageFromExtension(activeFile.name);
+        const { needsInput, count } = detectInputRequirements(
+            activeFile.content,
+            lang
+        );
+
+        if (needsInput && !isWaitingForInput) {
+            setCollectedInputs([]);
+            setExpectedInputCount(Math.max(count, 1));
+            setIsWaitingForInput(true);
+            setOutput("");
+            setError(null);
+            return;
+        }
+
+        await executeWithStdin(collectedInputs.join("\n"));
+    };
+
+    const handleSubmitConsoleInput = async (lineValue) => {
+        const nextInputs = [...collectedInputs, lineValue];
+        setCollectedInputs(nextInputs);
+
+        if (nextInputs.length >= expectedInputCount) {
+            await executeWithStdin(nextInputs.join("\n"));
+        }
+    };
+
+    const handleCancelConsoleInput = () => {
+        setIsWaitingForInput(false);
+        setCollectedInputs([]);
+    };
+
+    const handleClearConsole = () => {
+        setOutput("");
+        setError(null);
+        setCollectedInputs([]);
+        setIsWaitingForInput(false);
     };
 
     return (
@@ -377,6 +465,11 @@ export default function SandboxView() {
                                 output={output}
                                 isRunning={isRunning}
                                 error={error}
+                                isWaitingForInput={isWaitingForInput}
+                                inputPromptText={`Take Input (press Enter):`}
+                                onSubmitInput={handleSubmitConsoleInput}
+                                onCancelInput={handleCancelConsoleInput}
+                                onClearConsole={handleClearConsole}
                             />
                         </div>
                     </div>
@@ -400,7 +493,7 @@ export default function SandboxView() {
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={handleConfirmDeleteFile}
-                fileName={files[fileToDeleteId]?.name}
+                fileName={fileToDeleteId ? files[fileToDeleteId]?.name : ""}
             />
         </div>
     );

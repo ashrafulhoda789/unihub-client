@@ -24,7 +24,7 @@ export default function HeroBanner() {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.45, delay: 0.08 }}
-                        className="text-4xl sm:text-5xl lg:text-6xl font-bold text-[var(--text-primary)] tracking-tight leading-[1.12]"
+                        className="text-2xl sm:text-3xl lg:text-5xl font-bold text-[var(--text-primary)] tracking-tight leading-[1.12]"
                     >
                         Bridge Theory with{" "}
                         <span className="text-[var(--accent-primary)]">
@@ -36,7 +36,7 @@ export default function HeroBanner() {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.45, delay: 0.14 }}
-                        className="mt-5 text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed"
+                        className="mt-5 text-base sm:text-md text-[var(--text-secondary)] leading-relaxed"
                     >
                         UniHub integrates project pitch matchmaking, faculty supervision, agile Kanban tracking, and cloud coding environments into a unified campus ecosystem.
                     </motion.p>
