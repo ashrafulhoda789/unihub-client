@@ -243,14 +243,6 @@ export default function MyPitchRequestsPage() {
         }
     };
 
-    if (loading) {
-        return (
-            <div className="flex min-h-[400px] flex-col items-center justify-center bg-[#FFFFFF] text-[#4B5563]">
-                <Loader2 size={36} className="mb-3 animate-spin text-[#B45309]" />
-                <p className="text-sm">Fetching your requests...</p>
-            </div>
-        );
-    }
 
     if (error) {
         return (
