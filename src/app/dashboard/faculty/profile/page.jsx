@@ -1,9 +1,9 @@
 import ProfileFormSection from "@/components/dashboard/profile/ProfileFormSection";
 import PasswordFormSection from "@/components/dashboard/profile/PasswordFormSection";
-import PublicProfileSection from "@/components/dashboard/profile/PublicProfileSection";
 import { allUsers, getPublicUserProfile } from "@/lib/api/users";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import PublicProfileSection from "@/components/profile/PublicProfileSection";
 
 export default async function ProfilePage() {
     const session = await auth.api.getSession({
