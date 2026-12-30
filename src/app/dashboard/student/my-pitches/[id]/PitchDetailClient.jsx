@@ -39,6 +39,12 @@ function extractId(val) {
     return String(val);
 }
 
+function getApplicantProfileId(req) {
+    return extractId(
+        req?.userId || req?.applicantId || req?.requesterId || req?.user
+    );
+}
+
 export default function PitchDetailClient({ initialPitch }) {
     const router = useRouter();
     const { data: session } = useSession();
@@ -144,7 +150,7 @@ export default function PitchDetailClient({ initialPitch }) {
                 String(req?.role || "").toLowerCase().includes("supervisor") ||
                 String(req?.role || "").toLowerCase().includes("faculty");
             if (!isSupervisorReq) continue;
-            const uid = extractId(req.userId);
+            const uid = getApplicantProfileId(req);
             if (!uid || map.has(uid)) continue;
             map.set(uid, {
                 userId: uid,
@@ -193,6 +199,7 @@ export default function PitchDetailClient({ initialPitch }) {
 
         if (!isPitchOwner) {
             setErrorMessage("Only the pitch owner can edit this pitch.");
+            setLoading(false);
             return;
         }
 
@@ -521,9 +528,9 @@ export default function PitchDetailClient({ initialPitch }) {
                         {isFinalized && pitch?.workspaceId && (
                             <Link
                                 href={`/dashboard/student/my-pitches/${pitch.workspaceId}/workspace`}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] px-3.5 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A]"
+                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A]"
                             >
-                                Open Workspace <ExternalLink className="h-3.5 w-3.5" />
+                                Open Workspace <ExternalLink className="h-3 w-3" />
                             </Link>
                         )}
 
@@ -548,20 +555,20 @@ export default function PitchDetailClient({ initialPitch }) {
                                 <button
                                     type="button"
                                     onClick={() => setIsEditing(false)}
-                                    className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F5F7FA]"
+                                    className="flex items-center gap-2 rounded-lg border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#F5F7FA]"
                                 >
-                                    <X className="h-4 w-4" /> Cancel
+                                    <X className="h-3 w-3" /> Cancel
                                 </button>
                                 <button
                                     type="button"
                                     onClick={handleSave}
                                     disabled={loading}
-                                    className="flex items-center gap-2 rounded-xl bg-[#B45309] px-4 py-2 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
+                                    className="flex items-center gap-2 rounded-lg bg-[#B45309] px-4 py-2 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                                 >
                                     {loading ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                        <Loader2 className="h-3 w-3 animate-spin" />
                                     ) : (
-                                        <Save className="h-4 w-4" />
+                                        <Save className="h-3 w-3" />
                                     )}
                                     Save Changes
                                 </button>
@@ -580,7 +587,7 @@ export default function PitchDetailClient({ initialPitch }) {
                                     onClick={startEditing}
                                     className="flex items-center gap-2 rounded-xl border border-[#D1D5DB] bg-[#FFFFFF] px-4 py-2 text-sm font-semibold text-[#111827] transition-colors hover:border-[#B45309] hover:bg-[#FEF3C7]/60"
                                 >
-                                    <Edit2 className="h-4 w-4 text-[#B45309]" /> Edit Pitch
+                                    <Edit2 className="h-3 w-3 text-[#B45309]" /> Edit Pitch
                                 </button>
                             </>
                         ) : null}
@@ -771,10 +778,24 @@ export default function PitchDetailClient({ initialPitch }) {
                                                     M{i + 1}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="truncate text-sm font-bold text-[#111827]">
-                                                        {member.name ||
-                                                            member.userId?.name ||
-                                                            `Member (${shortId})`}
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="truncate text-sm font-bold text-[#111827]">
+                                                            {member.name ||
+                                                                member.userId?.name ||
+                                                                `Member (${shortId})`}
+                                                        </span>
+                                                        {memberUserId && (
+                                                            <Link
+                                                                href={`/profile/${memberUserId}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-[#B45309] hover:underline"
+                                                                title="View public profile"
+                                                            >
+                                                                Profile
+                                                                <ExternalLink className="h-3 w-3" />
+                                                            </Link>
+                                                        )}
                                                     </div>
                                                     <div className="truncate font-mono text-xs text-[#6B7280]">
                                                         {member.email ||
@@ -886,20 +907,33 @@ export default function PitchDetailClient({ initialPitch }) {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] text-sm font-bold text-[#92400E]">
-                                        {assignedSupervisor.name
-                                            ? assignedSupervisor.name.charAt(0).toUpperCase()
-                                            : "S"}
+                                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-3">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#B45309]/30 bg-[#FEF3C7] text-sm font-bold text-[#92400E]">
+                                            {assignedSupervisor.name
+                                                ? assignedSupervisor.name.charAt(0).toUpperCase()
+                                                : "S"}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <h4 className="truncate text-sm font-semibold text-[#111827]">
+                                                {assignedSupervisor.name || "N/A"}
+                                            </h4>
+                                            <p className="mt-0.5 truncate font-mono text-xs text-[#4B5563]">
+                                                {assignedSupervisor.email || "No email available"}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="min-w-0 flex-1">
-                                        <h4 className="truncate text-sm font-semibold text-[#111827]">
-                                            {assignedSupervisor.name || "N/A"}
-                                        </h4>
-                                        <p className="mt-0.5 truncate font-mono text-xs text-[#4B5563]">
-                                            {assignedSupervisor.email || "No email available"}
-                                        </p>
-                                    </div>
+
+                                    {extractId(assignedSupervisor.userId || assignedSupervisor._id || supervisorId) && (
+                                        <Link
+                                            href={`/profile/${extractId(assignedSupervisor.userId || assignedSupervisor._id || supervisorId)}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D1D5DB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#374151] transition-colors hover:border-[#B45309] hover:text-[#92400E]"
+                                        >
+                                            Profile <ExternalLink className="h-3 w-3" />
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -985,6 +1019,7 @@ export default function PitchDetailClient({ initialPitch }) {
                         <div className="space-y-3">
                             {filteredRequests.map((req) => {
                                 const reqId = req._id?.toString() || req._id;
+                                const applicantProfileId = getApplicantProfileId(req);
                                 const isLoading = actionLoadingId === reqId;
 
                                 const badgeStyle =
@@ -1000,7 +1035,7 @@ export default function PitchDetailClient({ initialPitch }) {
                                         className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-4 md:flex-row md:items-center"
                                     >
                                         <div className="space-y-1">
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex flex-wrap items-center gap-2.5">
                                                 <span className="text-sm font-semibold text-[#111827]">
                                                     {req.applicantName || "Unknown Applicant"}
                                                 </span>
@@ -1009,6 +1044,17 @@ export default function PitchDetailClient({ initialPitch }) {
                                                 >
                                                     {req.status}
                                                 </span>
+                                                {applicantProfileId && (
+                                                    <Link
+                                                        href={`/profile/${applicantProfileId}`}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center gap-1 rounded-md border border-[#B45309]/30 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#92400E] transition-colors hover:bg-[#FEF3C7]"
+                                                    >
+                                                        View Profile
+                                                        <ExternalLink className="h-3 w-3" />
+                                                    </Link>
+                                                )}
                                             </div>
 
                                             <div className="flex flex-wrap items-center gap-3 text-xs text-[#4B5563]">

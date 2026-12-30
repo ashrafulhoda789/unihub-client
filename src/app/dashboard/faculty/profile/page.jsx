@@ -1,6 +1,7 @@
 import ProfileFormSection from "@/components/dashboard/profile/ProfileFormSection";
 import PasswordFormSection from "@/components/dashboard/profile/PasswordFormSection";
-import { allUsers } from "@/lib/api/users";
+import PublicProfileSection from "@/components/dashboard/profile/PublicProfileSection";
+import { allUsers, getPublicUserProfile } from "@/lib/api/users";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 
@@ -20,6 +21,13 @@ export default async function ProfilePage() {
         : null;
 
     const currentUser = userData || session?.user || null;
+    const role = String(currentUser?.role || "").toUpperCase();
+    const isStudentOrFaculty = role === "STUDENT" || role === "FACULTY";
+
+    const publicProfile =
+        isStudentOrFaculty && currentUserId
+            ? await getPublicUserProfile(currentUserId)
+            : null;
 
     return (
         <div className="mx-auto max-w-350 space-y-8 bg-[#FFFFFF] pb-10 text-[#111827]">
@@ -33,6 +41,16 @@ export default async function ProfilePage() {
             </div>
 
             <ProfileFormSection initialUser={currentUser} />
+
+            {isStudentOrFaculty && currentUserId && (
+                <PublicProfileSection
+                    userId={String(currentUserId)}
+                    role={role}
+                    initialProfile={publicProfile}
+                    fallbackUser={currentUser}
+                />
+            )}
+
             <PasswordFormSection />
         </div>
     );

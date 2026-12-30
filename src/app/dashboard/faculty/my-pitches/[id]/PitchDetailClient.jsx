@@ -39,6 +39,12 @@ function extractId(val) {
     return String(val);
 }
 
+function getApplicantProfileId(req) {
+    return extractId(
+        req?.userId || req?.applicantId || req?.requesterId || req?.user
+    );
+}
+
 function getRequestBadgeStyle(status) {
     switch (status) {
         case "ACCEPTED":
@@ -154,7 +160,7 @@ export default function PitchDetailClient({ initialPitch }) {
                 String(req?.role || "").toLowerCase().includes("supervisor") ||
                 String(req?.role || "").toLowerCase().includes("faculty");
             if (!isSupervisorReq) continue;
-            const uid = extractId(req.userId);
+            const uid = getApplicantProfileId(req);
             if (!uid || map.has(uid)) continue;
             map.set(uid, {
                 userId: uid,
@@ -202,6 +208,7 @@ export default function PitchDetailClient({ initialPitch }) {
 
         if (!isPitchOwner) {
             setErrorMessage("Only the pitch owner can edit this pitch.");
+            setLoading(false);
             return;
         }
 
@@ -524,6 +531,10 @@ export default function PitchDetailClient({ initialPitch }) {
         { key: "ALL", label: `All (${counts.ALL})` },
     ];
 
+    const supervisorProfileId = assignedSupervisor
+        ? extractId(assignedSupervisor.userId || assignedSupervisor._id || supervisorId)
+        : "";
+
     return (
         <div className="min-h-screen bg-[#FFFFFF] text-[#111827]">
             <div className="mx-auto max-w-350 space-y-6">
@@ -541,7 +552,7 @@ export default function PitchDetailClient({ initialPitch }) {
                         {isFinalized && pitch?.workspaceId && (
                             <Link
                                 href={`/dashboard/faculty/my-pitches/${pitch.workspaceId}/workspace`}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] px-3.5 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A]"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#B45309]/30 bg-[#FEF3C7] px-3 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A]"
                             >
                                 Open Workspace <ExternalLink className="h-3.5 w-3.5" />
                             </Link>
@@ -603,7 +614,8 @@ export default function PitchDetailClient({ initialPitch }) {
                                     <Edit2 className="h-4 w-4 text-[#B45309]" /> Edit Pitch
                                 </button>
                             </>
-                        ) : null}                    </div>
+                        ) : null}
+                    </div>
                 </div>
 
                 {errorMessage && (
@@ -791,10 +803,24 @@ export default function PitchDetailClient({ initialPitch }) {
                                                     M{i + 1}
                                                 </div>
                                                 <div className="min-w-0 flex-1">
-                                                    <div className="truncate text-sm font-bold text-[#111827]">
-                                                        {member.name ||
-                                                            member.userId?.name ||
-                                                            `Member (${shortId})`}
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="truncate text-sm font-bold text-[#111827]">
+                                                            {member.name ||
+                                                                member.userId?.name ||
+                                                                `Member (${shortId})`}
+                                                        </span>
+                                                        {memberUserId && (
+                                                            <Link
+                                                                href={`/profile/${memberUserId}`}
+                                                                target="_blank"
+                                                                rel="noreferrer"
+                                                                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-[#B45309] hover:underline"
+                                                                title="View public profile"
+                                                            >
+                                                                Profile
+                                                                <ExternalLink className="h-3 w-3" />
+                                                            </Link>
+                                                        )}
                                                     </div>
                                                     <div className="truncate font-mono text-xs text-[#4B5563]">
                                                         {member.email ||
@@ -906,20 +932,33 @@ export default function PitchDetailClient({ initialPitch }) {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-3 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E2E6EC] bg-[#FEF3C7] text-sm font-bold text-[#92400E]">
-                                        {assignedSupervisor.name
-                                            ? assignedSupervisor.name.charAt(0).toUpperCase()
-                                            : "S"}
+                                <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E6EC] bg-[#FFFFFF] p-3">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E2E6EC] bg-[#FEF3C7] text-sm font-bold text-[#92400E]">
+                                            {assignedSupervisor.name
+                                                ? assignedSupervisor.name.charAt(0).toUpperCase()
+                                                : "S"}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <h3 className="truncate text-sm font-bold text-[#111827]">
+                                                {assignedSupervisor.name || "N/A"}
+                                            </h3>
+                                            <p className="mt-0.5 truncate font-mono text-xs text-[#4B5563]">
+                                                {assignedSupervisor.email || "No email available"}
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div className="min-w-0 flex-1">
-                                        <h3 className="truncate text-sm font-bold text-[#111827]">
-                                            {assignedSupervisor.name || "N/A"}
-                                        </h3>
-                                        <p className="mt-0.5 truncate font-mono text-xs text-[#4B5563]">
-                                            {assignedSupervisor.email || "No email available"}
-                                        </p>
-                                    </div>
+
+                                    {supervisorProfileId && (
+                                        <Link
+                                            href={`/profile/${supervisorProfileId}`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#D1D5DB] bg-[#FAF8F5] px-2.5 py-1.5 text-xs font-semibold text-[#374151] transition-colors hover:border-[#B45309] hover:text-[#92400E]"
+                                        >
+                                            Profile <ExternalLink className="h-3 w-3" />
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         )}
@@ -1000,6 +1039,7 @@ export default function PitchDetailClient({ initialPitch }) {
                         <div className="space-y-3">
                             {filteredRequests.map((req) => {
                                 const reqId = req._id?.toString() || req._id;
+                                const applicantProfileId = getApplicantProfileId(req);
                                 const isReqLoading = actionLoadingId === reqId;
 
                                 return (
@@ -1008,7 +1048,7 @@ export default function PitchDetailClient({ initialPitch }) {
                                         className="flex flex-col justify-between gap-4 rounded-xl border border-[#E2E6EC] bg-[#FAF8F5] p-4 md:flex-row md:items-center"
                                     >
                                         <div className="space-y-1">
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex flex-wrap items-center gap-2.5">
                                                 <span className="text-sm font-bold text-[#111827]">
                                                     {req.applicantName || "Unknown Applicant"}
                                                 </span>
@@ -1017,6 +1057,17 @@ export default function PitchDetailClient({ initialPitch }) {
                                                 >
                                                     {req.status}
                                                 </span>
+                                                {applicantProfileId && (
+                                                    <Link
+                                                        href={`/profile/${applicantProfileId}`}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="inline-flex items-center gap-1 rounded-md border border-[#B45309]/30 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#92400E] transition-colors hover:bg-[#FEF3C7]"
+                                                    >
+                                                        View Profile
+                                                        <ExternalLink className="h-3 w-3" />
+                                                    </Link>
+                                                )}
                                             </div>
 
                                             <div className="flex flex-wrap items-center gap-3 text-xs text-[#4B5563]">

@@ -1,26 +1,39 @@
 import { redirect } from "next/navigation";
-import { getUserToken } from "./session";
+import { getUserSession, getUserToken } from "./session";
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL;
 
 export const authHeader = async () => {
-    const token = await getUserToken();
-    return token ? { authorization: `Bearer ${token}` } : {};
+    const [token, user] = await Promise.all([
+        getUserToken(),
+        getUserSession(),
+    ]);
+
+    const userId = user?.id || user?._id;
+
+    return {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(userId ? { "x-user-id": String(userId) } : {}),
+    };
 };
 
 const HandleStatusCode = async (res, { allowAuthError = false } = {}) => {
-    if (res.status === 401) {
+    if (res.status === 401 || res.status === 403) {
+        const body = await res.json().catch(() => ({}));
         if (allowAuthError) {
-            return { unauthorized: true, status: 401, data: [] };
+            return {
+                unauthorized: res.status === 401,
+                forbidden: res.status === 403,
+                status: res.status,
+                success: false,
+                message:
+                    body?.message ||
+                    body?.error ||
+                    (res.status === 401 ? "Unauthorized" : "Forbidden"),
+                data: [],
+            };
         }
-        redirect("/unauthorized");
-    }
-
-    if (res.status === 403) {
-        if (allowAuthError) {
-            return { forbidden: true, status: 403, data: [] };
-        }
-        redirect("/forbidden");
+        redirect(res.status === 401 ? "/unauthorized" : "/forbidden");
     }
 
     return res.json();
@@ -60,15 +73,25 @@ export const publicFetch = async (path, options = {}) => {
     return res.json();
 };
 
-export const serverMutation = async (path, data, method = "POST") => {
+export const serverMutation = async (path, data, method = "POST", options = {}) => {
+    const {
+        allowAuthError = false,
+        headers: customHeaders = {},
+        ...rest
+    } = options;
+
+    const authHeaders = await authHeader();
+
     const res = await fetch(`${baseUrl}${path}`, {
         method,
+        ...rest,
         headers: {
             "Content-Type": "application/json",
-            ...(await authHeader()),
+            ...authHeaders,
+            ...customHeaders,
         },
         body: JSON.stringify(data),
     });
 
-    return HandleStatusCode(res);
+    return HandleStatusCode(res, { allowAuthError });
 };
