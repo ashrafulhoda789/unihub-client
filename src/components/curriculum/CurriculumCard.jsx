@@ -1,5 +1,7 @@
 'use client';
 
+import { stripHtmlToText } from '@/lib/htmlText';
+
 const BADGE_STYLES = {
     pdf: 'border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]',
     video: 'border-[#78350F]/30 bg-[#FAF8F5] text-[#78350F]',
@@ -13,8 +15,10 @@ function getBadgeStyle(type) {
 }
 
 export default function CurriculumCard({ item, onEdit, onDelete }) {
+    const descriptionText = stripHtmlToText(item?.description);
+
     return (
-        <div className="flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl shadow-md border-t-4 border-[#fe741e] bg-[#FFFFFF] p-4 text-[#111827] transition-colors hover:border-[#92400E] sm:p-5">
+        <div className="flex w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border-t-4 border-[#fe741e] bg-[#FFFFFF] p-4 text-[#111827] shadow-md transition-colors hover:border-[#92400E] sm:p-5">
             {/* TOP CONTENT */}
             <div className="min-w-0">
                 {/* Document Type + Academic Info */}
@@ -50,9 +54,9 @@ export default function CurriculumCard({ item, onEdit, onDelete }) {
                 </p>
 
                 {/* Description */}
-                {item?.description && (
+                {descriptionText && (
                     <p className="mb-4 line-clamp-3 break-words text-xs leading-relaxed text-[#4B5563] sm:text-sm">
-                        {item.description}
+                        {descriptionText}
                     </p>
                 )}
             </div>

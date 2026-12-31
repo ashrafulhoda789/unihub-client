@@ -8,10 +8,10 @@ import {
     BookOpen,
     Filter,
     ArrowRight,
-    Sparkles,
     X,
 } from 'lucide-react';
 import { getPublicCurriculum } from '@/lib/api/curriculum';
+import { stripHtmlToText } from '@/lib/htmlText';
 import Pagination from '@/components/common/Pagination';
 
 const SEMESTERS = ['All', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
@@ -34,7 +34,6 @@ function LandingCurriculumContent() {
     const [loading, setLoading] = useState(true);
     const [searchInput, setSearchInput] = useState(searchQuery);
 
-    // URL Query Parameter Updating Helper
     const updateQueryParams = useCallback(
         (key, value, resetPage = false) => {
             const params = new URLSearchParams(searchParams.toString());
@@ -57,7 +56,6 @@ function LandingCurriculumContent() {
         [pathname, router, searchParams]
     );
 
-    // Live Debounce for Search Input
     useEffect(() => {
         const timer = setTimeout(() => {
             if (searchInput !== searchQuery) {
@@ -68,7 +66,6 @@ function LandingCurriculumContent() {
         return () => clearTimeout(timer);
     }, [searchInput, searchQuery, updateQueryParams]);
 
-    // Sync search input when URL query changes directly (e.g. Back/Forward button)
     useEffect(() => {
         const frame = requestAnimationFrame(() => {
             setSearchInput(searchQuery);
@@ -77,7 +74,6 @@ function LandingCurriculumContent() {
         return () => cancelAnimationFrame(frame);
     }, [searchQuery]);
 
-    // Fetch Curriculum Data based on Query Params & Page
     useEffect(() => {
         let active = true;
 
@@ -124,7 +120,6 @@ function LandingCurriculumContent() {
         };
     }, [selectedDept, selectedSemester, searchQuery, pageFromUrl]);
 
-    // Page Navigation Handler
     const handlePageChange = (newPage) => {
         const params = new URLSearchParams(searchParams.toString());
         if (newPage > 1) {
@@ -155,7 +150,6 @@ function LandingCurriculumContent() {
                 {/* Hero Header with Go to Classroom CTA */}
                 <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-6 sm:p-8 md:flex-row md:items-center">
                     <div className="max-w-2xl space-y-3">
-                        
                         <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-4xl">
                             Explore Your{' '}
                             <span className="text-[#B45309]">Curriculum</span>
@@ -355,7 +349,7 @@ function LandingCurriculumContent() {
                                 <Link
                                     key={item._id}
                                     href={`/resources/${item._id}`}
-                                    className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl shadow-md border-t-4 border-[#f38039] bg-[#FFFFFF] p-6 transition-colors hover:border-[#92400E]"
+                                    className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border-t-4 border-[#f38039] bg-[#FFFFFF] p-6 shadow-md transition-colors hover:border-[#92400E]"
                                 >
                                     <span
                                         aria-hidden="true"
@@ -384,7 +378,7 @@ function LandingCurriculumContent() {
 
                                         {item.description && (
                                             <p className="mb-5 line-clamp-2 text-xs leading-relaxed text-[#4B5563] sm:text-sm">
-                                                {item.description}
+                                                {stripHtmlToText(item.description)}
                                             </p>
                                         )}
                                     </div>
@@ -402,7 +396,6 @@ function LandingCurriculumContent() {
                             ))}
                         </div>
 
-                        {/* Reusable Pagination */}
                         <div className="pt-2">
                             <Pagination
                                 currentPage={pageFromUrl}

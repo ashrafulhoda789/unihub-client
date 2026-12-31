@@ -85,7 +85,7 @@ export default function MyPitchesClient({ initialPitches, user }) {
                 <button
                     type="button"
                     onClick={() => setIsModalOpen(true)}
-                    className="mt-1 flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#B45309] px-5 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
+                    className="mt-1 flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#B45309] px-3 py-1.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E]"
                 >
                     <Plus className="h-4 w-4" /> Create Pitch
                 </button>

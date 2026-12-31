@@ -242,9 +242,9 @@ function CurriculumContent() {
                             setSelectedResource(null);
                             setIsModalOpen(true);
                         }}
-                        className="w-full shrink-0 rounded-xl bg-[#B45309] px-4 py-2.5 text-center text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] sm:w-auto sm:px-5 sm:text-sm"
+                        className="w-full shrink-0 rounded-lg bg-[#B45309] px-3 py-1.5 text-center text-xs font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] sm:w-auto sm:px-5 sm:text-sm"
                     >
-                        + Add New Resource
+                        + Add Resources
                     </button>
                 </div>
             </div>

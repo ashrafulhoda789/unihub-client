@@ -21,6 +21,7 @@ import {
     Layers,
 } from 'lucide-react';
 import { getSingleCurriculum } from '@/lib/api/curriculum';
+import { isHtmlContent, sanitizeHtml } from '@/lib/htmlText';
 
 export default function CourseDetailPage({ params }) {
     const resolvedParams = use(params);
@@ -196,10 +197,25 @@ export default function CourseDetailPage({ params }) {
                                     <BookOpen className="h-4 w-4 text-[#B45309]" />
                                     Resource Overview
                                 </h2>
-                                <p className="whitespace-pre-line rounded-xl border-l-4 border-[#B45309] bg-[#F5F7FA] p-4 text-sm leading-relaxed text-[#374151]">
-                                    {course.description ||
-                                        'This resource contains detailed academic content and guidelines for this course.'}
-                                </p>
+
+                                {course.description ? (
+                                    isHtmlContent(course.description) ? (
+                                        <div
+                                            className="rounded-xl border-l-4 border-[#B45309] bg-[#F5F7FA] p-4 text-sm leading-relaxed text-[#374151] [&_a]:text-[#B45309] [&_a]:underline [&_blockquote]:my-2 [&_blockquote]:border-l-4 [&_blockquote]:border-[#B45309] [&_blockquote]:pl-3 [&_blockquote]:italic [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-[#111827] [&_h3]:mt-2.5 [&_h3]:mb-1 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-[#111827] [&_li]:my-0.5 [&_ol]:my-1.5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1.5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-[#FFFFFF] [&_pre]:p-2.5 [&_pre]:font-mono [&_pre]:text-xs [&_ul]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5"
+                                            dangerouslySetInnerHTML={{
+                                                __html: sanitizeHtml(course.description),
+                                            }}
+                                        />
+                                    ) : (
+                                        <p className="whitespace-pre-line rounded-xl border-l-4 border-[#B45309] bg-[#F5F7FA] p-4 text-sm leading-relaxed text-[#374151]">
+                                            {course.description}
+                                        </p>
+                                    )
+                                ) : (
+                                    <p className="rounded-xl border-l-4 border-[#B45309] bg-[#F5F7FA] p-4 text-sm leading-relaxed text-[#374151]">
+                                        This resource contains detailed academic content and guidelines for this course.
+                                    </p>
+                                )}
                             </div>
 
                             {/* Dynamic Core Topics / Highlights Checklist */}

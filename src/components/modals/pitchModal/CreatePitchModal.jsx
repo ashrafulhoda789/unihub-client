@@ -211,7 +211,7 @@ export default function CreatePitchModal({
                     <button
                         type="submit"
                         disabled={loading}
-                        className="mt-2 w-full rounded-xl bg-[#B45309] py-3 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
+                        className="mt-2 w-full rounded-lg bg-[#B45309] py-2 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                     >
                         {loading ? "Creating Pitch..." : "Publish Pitch"}
                     </button>
