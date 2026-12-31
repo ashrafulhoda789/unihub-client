@@ -115,19 +115,16 @@ export default function FeaturedPitchesSection() {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
                     <div>
-                        <div className="mb-3.5 inline-flex items-center gap-2 rounded-full bg-[var(--badge-highlight-bg)] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--badge-highlight-text)]">
-                            <Sparkles className="h-3 w-3 text-[var(--accent-primary)]" />
-                            <span>Featured Innovations</span>
-                        </div>
+                        
 
-                        <h2 className="mb-2.5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
+                        <h2 className="mb-2.5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
                             Featured{' '}
                             <span className="text-[var(--accent-primary)]">
                                 Project Pitches
                             </span>
                         </h2>
 
-                        <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                        <p className="max-w-2xl text-[12px] leading-relaxed text-[var(--text-secondary)] sm:text-sm">
                             Discover innovative academic projects and ideas
                             created by the UniHub community.
                         </p>

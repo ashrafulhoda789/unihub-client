@@ -180,9 +180,7 @@ function ClassroomContent() {
                             Back to Public Curriculum
                         </Link>
                         <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-[#111827] sm:text-4xl">
-                            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E2E6EC] bg-[#FEF3C7] text-[#B45309]">
-                                <GraduationCap className="h-5 w-5" />
-                            </span>
+                            
                             Academic <span className="text-[#B45309]">Classroom</span>
                         </h1>
                     </div>

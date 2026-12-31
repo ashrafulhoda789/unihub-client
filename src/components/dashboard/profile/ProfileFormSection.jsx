@@ -219,7 +219,7 @@ export default function ProfileFormSection({ initialUser }) {
                     <button
                         type="submit"
                         disabled={loading || uploadingImg}
-                        className="flex items-center gap-2 rounded-xl bg-[#B45309] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-lg bg-[#B45309] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] transition-colors hover:bg-[#92400E] disabled:opacity-50"
                     >
                         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                         Update Profile

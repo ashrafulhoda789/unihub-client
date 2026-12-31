@@ -155,12 +155,9 @@ function LandingCurriculumContent() {
                 {/* Hero Header with Go to Classroom CTA */}
                 <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-6 sm:p-8 md:flex-row md:items-center">
                     <div className="max-w-2xl space-y-3">
-                        <span className="inline-flex items-center gap-2 rounded-full border border-[#E2E6EC] bg-[#FEF3C7] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#92400E]">
-                            <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                            Academic Structure
-                        </span>
+                        
                         <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-4xl">
-                            Explore Our{' '}
+                            Explore Your{' '}
                             <span className="text-[#B45309]">Curriculum</span>
                         </h1>
                         <p className="text-sm leading-relaxed text-[#4B5563] sm:text-base">

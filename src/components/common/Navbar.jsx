@@ -233,7 +233,7 @@ export default function Navbar() {
                                                 onClick={() => setIsProfileOpen(false)}
                                                 className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-section)] rounded-lg transition-colors"
                                             >
-                                                <LayoutDashboard className="w-4 h-4 text-[var(--accent-primary)]" /> Workspace Dashboard
+                                                <LayoutDashboard className="w-4 h-4 text-[var(--accent-primary)]" /> Dashboard
                                             </Link>
 
                                             <button

@@ -12,8 +12,10 @@ import {
     HiArrowLeft,
     HiBuildingOffice2,
     HiSparkles,
+    HiDocumentText,
 } from "react-icons/hi2";
 import CopyProfileLinkButton from "@/components/profile/CopyProfileLinkButton";
+import AvatarLightbox from "@/components/profile/AvatarLightbox";
 import { getPublicUserProfile } from "@/lib/api/users";
 import { FolderGit } from "lucide-react";
 
@@ -22,6 +24,11 @@ export const dynamic = "force-dynamic";
 function normalizeRole(role) {
     return String(role || "").toUpperCase();
 }
+
+const justifyStyle = {
+    textAlign: "justify",
+    textJustify: "inter-word",
+};
 
 export default async function PublicProfilePage({ params }) {
     const { userId } = await params;
@@ -66,8 +73,15 @@ export default async function PublicProfilePage({ params }) {
         },
     ].filter((item) => Boolean(item.href));
 
+    const paragraphs = profile.bio
+        ? String(profile.bio)
+            .split(/\n+/)
+            .map((p) => p.trim())
+            .filter(Boolean)
+        : [];
+
     return (
-        <div className="mx-auto max-w-5xl px-3.5 py-5 sm:px-4 sm:py-8 md:px-6">
+        <div className="mx-auto max-w-6xl px-3.5 py-5 sm:px-4 sm:py-8 md:px-6">
             {/* Top Navigation */}
             <div className="mb-4 flex items-center justify-between gap-2.5 sm:mb-6">
                 <Link
@@ -86,17 +100,12 @@ export default async function PublicProfilePage({ params }) {
                     <div className="min-w-0 flex-1">
                         {/* Avatar + Identity Row */}
                         <div className="flex items-center gap-3.5 sm:items-start sm:gap-4">
-                            {profile.image ? (
-                                <img
-                                    src={profile.image}
-                                    alt={profile.name || "User avatar"}
-                                    className="h-14 w-14 shrink-0 rounded-2xl border border-[#eaece2] object-cover sm:h-16 sm:w-16 md:h-20 md:w-20"
-                                />
-                            ) : (
-                                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-[#eaece2] bg-[#FEF3C7] text-lg font-bold text-[#92400E] sm:h-16 sm:w-16 md:h-20 md:w-20 md:text-xl">
-                                    {(profile.name || "U").slice(0, 1).toUpperCase()}
-                                </div>
-                            )}
+                            <AvatarLightbox
+                                src={profile.image}
+                                alt={profile.name || "User avatar"}
+                                fallbackLetter={(profile.name || "U").slice(0, 1).toUpperCase()}
+                                roleBadge={isFaculty ? "Faculty Profile" : "Student Profile"}
+                            />
 
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -136,7 +145,10 @@ export default async function PublicProfilePage({ params }) {
                                 </div>
 
                                 {profile.headline && (
-                                    <p className="mt-1 hidden text-sm font-medium text-[#374151] sm:block md:mt-2.5">
+                                    <p
+                                        style={justifyStyle}
+                                        className="mt-1 hidden break-words text-sm font-medium text-[#374151] sm:block md:mt-2.5"
+                                    >
                                         {profile.headline}
                                     </p>
                                 )}
@@ -161,7 +173,10 @@ export default async function PublicProfilePage({ params }) {
                                 )}
                             </div>
                             {profile.headline && (
-                                <p className="border-t border-[#eaece2] pt-2 text-xs font-medium text-[#374151]">
+                                <p
+                                    style={justifyStyle}
+                                    className="border-t border-[#eaece2] pt-2 break-words text-xs font-medium text-[#374151]"
+                                >
                                     {profile.headline}
                                 </p>
                             )}
@@ -172,10 +187,10 @@ export default async function PublicProfilePage({ params }) {
                     {links.length > 0 && (
                         <div
                             className={`grid gap-2 sm:flex sm:flex-wrap ${links.length === 1
-                                    ? "grid-cols-1"
-                                    : links.length === 2
-                                        ? "grid-cols-2"
-                                        : "grid-cols-3"
+                                ? "grid-cols-1"
+                                : links.length === 2
+                                    ? "grid-cols-2"
+                                    : "grid-cols-3"
                                 }`}
                         >
                             {links.map((item) => {
@@ -197,22 +212,29 @@ export default async function PublicProfilePage({ params }) {
                     )}
                 </div>
 
-                {profile.bio && (
-                    <div className="mt-5 border-t border-[#eaece2] pt-4 sm:mt-6 sm:pt-5">
-                        <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] sm:text-xs">
-                            Summary
-                        </h2>
-                        <div className="mt-2 space-y-2">
-                            {String(profile.bio)
-                                .split(/\n+/)
-                                .map((para, idx) => (
-                                    <p
-                                        key={idx}
-                                        className="break-words text-left text-xs leading-relaxed text-[#374151] sm:text-sm md:text-justify"
-                                    >
-                                        {para}
-                                    </p>
-                                ))}
+                {/* Enhanced Summary Section */}
+                {paragraphs.length > 0 && (
+                    <div className="mt-5 w-full border-t border-[#eaece2] pt-4 sm:mt-6 sm:pt-5">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#6B7280] sm:text-xs">
+                                <HiDocumentText className="h-4 w-4 text-[#B45309]" />
+                                Summary
+                            </h2>
+                            <span className="text-[10px] font-medium text-[#9CA3AF]">
+                                {isFaculty ? "Research & Fit" : "Profile Overview"}
+                            </span>
+                        </div>
+
+                        <div className="mt-2.5 w-full rounded-xl border-y border-r border-[#eaece2] border-l-4 border-l-[#B45309] bg-white p-3.5 sm:p-5">
+                            <p
+                                style={{
+                                    textAlign: "justify",
+                                    textJustify: "inter-word",
+                                }}
+                                className="w-full break-words text-xs leading-7 text-[#374151] sm:text-sm"
+                            >
+                                {paragraphs.join(" ")}
+                            </p>
                         </div>
                     </div>
                 )}
@@ -264,7 +286,7 @@ export default async function PublicProfilePage({ params }) {
                             ))}
                         </div>
                     ) : (
-                        <p className="mt-3 text-xs text-[#6B7280]">
+                        <p style={justifyStyle} className="mt-3 text-xs text-[#6B7280]">
                             No skills listed yet.
                         </p>
                     )}
@@ -286,7 +308,7 @@ export default async function PublicProfilePage({ params }) {
                             ))}
                         </div>
                     ) : (
-                        <p className="mt-3 text-xs text-[#6B7280]">
+                        <p style={justifyStyle} className="mt-3 text-xs text-[#6B7280]">
                             No interests listed yet.
                         </p>
                     )}
@@ -314,11 +336,19 @@ export default async function PublicProfilePage({ params }) {
                                             .filter(Boolean)
                                             .join(" • ")}
                                     </p>
+                                    {pitch.description && (
+                                        <p
+                                            style={justifyStyle}
+                                            className="mt-1.5 break-words text-xs leading-relaxed text-[#4B5563]"
+                                        >
+                                            {pitch.description}
+                                        </p>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="mt-3 text-xs text-[#6B7280]">
+                        <p style={justifyStyle} className="mt-3 text-xs text-[#6B7280]">
                             No pitches to show.
                         </p>
                     )}
@@ -343,11 +373,19 @@ export default async function PublicProfilePage({ params }) {
                                             .filter(Boolean)
                                             .join(" • ")}
                                     </p>
+                                    {pitch.description && (
+                                        <p
+                                            style={justifyStyle}
+                                            className="mt-1.5 break-words text-xs leading-relaxed text-[#4B5563]"
+                                        >
+                                            {pitch.description}
+                                        </p>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     ) : (
-                        <p className="mt-3 text-xs text-[#6B7280]">
+                        <p style={justifyStyle} className="mt-3 text-xs text-[#6B7280]">
                             No team pitches to show.
                         </p>
                     )}

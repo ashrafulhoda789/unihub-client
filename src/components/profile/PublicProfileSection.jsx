@@ -166,9 +166,9 @@ export default function PublicProfileSection({
                 <div className="flex flex-wrap items-center gap-2">
                     <Link
                         href={`/profile/${userId}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#374151] transition-colors hover:border-[#B45309] hover:text-[#92400E]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2 text-xs font-semibold text-[#374151] transition-colors hover:border-[#B45309] hover:text-[#92400E]"
                     >
-                        View Public Profile
+                        View
                         <ExternalLink className="h-3.5 w-3.5" />
                     </Link>
                     <button
@@ -177,7 +177,7 @@ export default function PublicProfileSection({
                             setMessage("");
                             setIsEditing((prev) => !prev);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#B45309] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#92400E]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#B45309] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#92400E]"
                     >
                         {isEditing ? (
                             <>
@@ -187,7 +187,7 @@ export default function PublicProfileSection({
                         ) : (
                             <>
                                 <Pencil className="h-3.5 w-3.5" />
-                                {hasProfileData ? "Edit Public Profile" : "Add Public Profile"}
+                                {hasProfileData ? "Edit" : "Add"}
                             </>
                         )}
                     </button>

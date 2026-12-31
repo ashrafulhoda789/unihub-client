@@ -28,11 +28,7 @@ export default function DashboardNavbar() {
 
             {/* Right: Actions, Badges & Profile */}
             <div className="flex items-center gap-4">
-                {/* Academic Session Badge */}
-                <div className="flex items-center gap-1.5 rounded-full border border-[#E2E6EC] bg-[#FEF3C7] px-3 py-1 text-xs font-semibold text-[#92400E]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                    <span>Fall 2026 Session</span>
-                </div>
+               
 
                 {/* Notifications Bell */}
                 <button

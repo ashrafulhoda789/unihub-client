@@ -195,15 +195,12 @@ const PitchesContent = () => {
             <div className="mx-auto max-w-7xl">
                 {/* Header */}
                 <div className="mx-auto mb-10 max-w-3xl text-center">
-                    <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#E2E6EC] bg-[#FEF3C7] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#92400E]">
-                        <Sparkles className="h-3.5 w-3.5 text-[#B45309]" />
-                        Innovation Hub
-                    </span>
-                    <h1 className="mb-3 text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl lg:text-5xl">
+                    
+                    <h1 className="mb-3 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl lg:text-4xl">
                         Explore Innovative{' '}
                         <span className="text-[#B45309]">Pitches</span>
                     </h1>
-                    <p className="text-sm leading-relaxed text-[#4B5563] sm:text-base">
+                    <p className="text-[12px] leading-relaxed text-[#4B5563] sm:text-sm">
                         Discover academic projects, collaborate with peers, or
                         find teams looking for your skills.
                     </p>

@@ -147,18 +147,18 @@ export default function LiveSystemStatsSection() {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div className="mx-auto mb-14 max-w-3xl text-center">
                     <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-[var(--badge-highlight-bg)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--badge-highlight-text)]">
-                        <Sparkles className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                        
                         <span>Platform Impact</span>
                     </div>
 
-                    <h2 className="mb-3.5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl">
+                    <h2 className="mb-3.5 text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl lg:text-4xl">
                         Live System{' '}
                         <span className="text-[var(--accent-primary)]">
                             Statistics
                         </span>
                     </h2>
 
-                    <p className="mx-auto max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
+                    <p className="mx-auto max-w-2xl text-[12px] leading-relaxed text-[var(--text-secondary)] sm:text-sm">
                         Real-time metrics showcasing engagement, collaboration
                         and academic growth across UniHub.
                     </p>

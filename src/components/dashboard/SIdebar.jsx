@@ -114,11 +114,11 @@ export default function Sidebar() {
                 <div className="relative overflow-y-auto">
                     <span
                         aria-hidden="true"
-                        className="block h-1 w-full bg-[#D97706]"
+                        className="block h-1 w-full "
                     />
 
                     {/* Brand Logo Header */}
-                    <div className="flex h-16 items-center justify-between border-b border-[#E2E6EC] bg-[#FFFFFF] px-6">
+                    <div className="flex h-15 items-center justify-between border-b border-[#E2E6EC] bg-[#FFFFFF] px-6">
                         <Link
                             href="/"
                             className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#111827]"

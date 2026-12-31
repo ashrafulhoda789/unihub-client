@@ -8,10 +8,7 @@ export default function CallToActionSection() {
                 <div className="flex flex-col items-center justify-between gap-8 rounded-2xl border border-[var(--border-strong)] bg-[#FAF8F5] p-8 text-center sm:p-12 lg:p-14 md:flex-row md:text-left">
                     {/* Left Content */}
                     <div className="max-w-2xl">
-                        <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--badge-highlight-bg)] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--badge-highlight-text)]">
-                            <Sparkles className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                            <span>Start Your Journey</span>
-                        </div>
+                       
 
                         <h2 className="mb-3.5 text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-4xl lg:text-5xl leading-tight">
                             Ready to transform your academic project journey?
