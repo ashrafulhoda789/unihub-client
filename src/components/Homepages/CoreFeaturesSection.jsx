@@ -8,15 +8,25 @@ import {
     BookOpen,
     CheckSquare,
     ArrowRight,
-    Sparkles,
 } from 'lucide-react';
 import { useSession } from '@/lib/auth-client';
 
 export default function CoreFeaturesSection() {
-    const { data: session } = useSession();
+    const { data: session, isPending } = useSession();
 
+    const isAuthenticated = Boolean(session?.user);
     const userRole = (session?.user?.role || 'student').toLowerCase();
-    const isFaculty = userRole === 'faculty';
+    const isFaculty = isAuthenticated && userRole === 'faculty';
+
+    const trackerTarget = isFaculty
+        ? '/dashboard/faculty/faculty-pitch-request'
+        : '/dashboard/student/my-pitches';
+
+    const trackerLink = isPending
+        ? trackerTarget
+        : !isAuthenticated
+            ? `auth/login?callbackUrl=${encodeURIComponent(trackerTarget)}`
+            : trackerTarget;
 
     const features = [
         {
@@ -28,7 +38,8 @@ export default function CoreFeaturesSection() {
             pills: ['Pitch Submission', 'Supervisor Match', 'Milestone Tracking'],
             link: '/pitches',
             cardSurface: 'bg-[#F5F7FA]',
-            footerSurface: 'bg-[#B45309] hover:bg-[#92400E] text-white border-[#92400E]',
+            footerSurface:
+                'bg-[#B45309] hover:bg-[#92400E] text-white border-[#92400E]',
             iconBox: 'bg-[#FEF3C7] text-[#92400E] border-[#E2E6EC]',
             badgeStyle: 'bg-[#FEF3C7] text-[#92400E] border-[#E2E6EC]',
             dotColor: 'bg-[#B45309]',
@@ -42,7 +53,8 @@ export default function CoreFeaturesSection() {
             pills: ['Isolated Web Worker', 'Live Console', 'Multi-Language'],
             link: '/sandbox',
             cardSurface: 'bg-[#ECEFF4]',
-            footerSurface: 'bg-[#374151] hover:bg-[#1F2937] text-white border-[#1F2937]',
+            footerSurface:
+                'bg-[#374151] hover:bg-[#1F2937] text-white border-[#1F2937]',
             iconBox: 'bg-[#FFFFFF] text-[#111827] border-[#D1D5DB]',
             badgeStyle: 'bg-[#FFFFFF] text-[#374151] border-[#D1D5DB]',
             dotColor: 'bg-[#4B5563]',
@@ -56,7 +68,8 @@ export default function CoreFeaturesSection() {
             pills: ['Semester Syllabus', 'Faculty Notes', 'Cloud Docs'],
             link: '/resources',
             cardSurface: 'bg-[#FAF8F5]',
-            footerSurface: 'bg-[#78350F] hover:bg-[#451A03] text-white border-[#451A03]',
+            footerSurface:
+                'bg-[#78350F] hover:bg-[#451A03] text-white border-[#451A03]',
             iconBox: 'bg-[#FFFFFF] text-[#78350F] border-[#E2E6EC]',
             badgeStyle: 'bg-[#FFFFFF] text-[#57534E] border-[#E2E6EC]',
             dotColor: 'bg-[#92400E]',
@@ -73,11 +86,10 @@ export default function CoreFeaturesSection() {
             pills: isFaculty
                 ? ['Proposal Approval', 'Request Queue', 'Direct Feedback']
                 : ['Supervisor Status', 'Evaluation Feedback', 'Milestone Progress'],
-            link: isFaculty
-                ? '/dashboard/faculty/faculty-pitch-request'
-                : '/dashboard/student/my-pitches',
+            link: trackerLink,
             cardSurface: 'bg-[#FEF2F2]',
-            footerSurface: 'bg-[#991B1B] hover:bg-[#7F1D1D] text-white border-[#7F1D1D]',
+            footerSurface:
+                'bg-[#991B1B] hover:bg-[#7F1D1D] text-white border-[#7F1D1D]',
             iconBox: 'bg-[#FFFFFF] text-[#991B1B] border-[#E2E6EC]',
             badgeStyle: 'bg-[#FFFFFF] text-[#991B1B] border-[#E2E6EC]',
             dotColor: 'bg-[#B91C1C]',
@@ -89,7 +101,6 @@ export default function CoreFeaturesSection() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 {/* Section Header */}
                 <div className="text-center max-w-3xl mx-auto mb-14">
-                
                     <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[var(--text-primary)] mb-3.5">
                         Engineered for Modern Academics
                     </h2>
@@ -104,11 +115,14 @@ export default function CoreFeaturesSection() {
                         const IconComponent = feature.icon;
                         return (
                             <motion.div
-                                key={feature.link}
+                                key={feature.topBadge}
                                 initial={{ opacity: 0, y: 14 }}
                                 whileInView={{ opacity: 1, y: 0 }}
                                 viewport={{ once: true, amount: 0.2 }}
-                                transition={{ duration: 0.35, delay: index * 0.06 }}
+                                transition={{
+                                    duration: 0.35,
+                                    delay: index * 0.06,
+                                }}
                             >
                                 <div
                                     className={`h-full ${feature.cardSurface} border border-[var(--border-subtle)] hover:border-[var(--border-strong)] rounded-2xl overflow-hidden flex flex-col justify-between transition-colors`}
@@ -117,7 +131,9 @@ export default function CoreFeaturesSection() {
                                     <div className="p-7 sm:p-8">
                                         {/* Top Row: Main Icon & Top-Right Badge */}
                                         <div className="flex items-center justify-between gap-3 mb-6">
-                                            <div className={`p-3 rounded-xl border ${feature.iconBox}`}>
+                                            <div
+                                                className={`p-3 rounded-xl border ${feature.iconBox}`}
+                                            >
                                                 <IconComponent className="w-5 h-5" />
                                             </div>
 
@@ -144,7 +160,9 @@ export default function CoreFeaturesSection() {
                                                     key={pill}
                                                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FFFFFF] border border-[var(--border-subtle)] text-xs font-medium text-[var(--badge-text)]"
                                                 >
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${feature.dotColor}`} />
+                                                    <span
+                                                        className={`w-1.5 h-1.5 rounded-full ${feature.dotColor}`}
+                                                    />
                                                     {pill}
                                                 </span>
                                             ))}
@@ -157,7 +175,9 @@ export default function CoreFeaturesSection() {
                                         className={`px-7 sm:px-8 py-4 border-t flex items-center justify-between transition-colors group ${feature.footerSurface}`}
                                     >
                                         <span className="font-semibold text-sm tracking-wide">
-                                            Explore module
+                                            {!isPending && !isAuthenticated && index === 3
+                                                ? 'Sign in to track'
+                                                : 'Explore module'}
                                         </span>
 
                                         <span className="w-8 h-8 rounded-lg bg-black/15 border border-white/25 flex items-center justify-center transition-transform duration-200 group-hover:translate-x-0.5">
