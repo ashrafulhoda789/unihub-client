@@ -14,7 +14,7 @@ export default function HeroBanner() {
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.4 }}
-                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)] text-xs font-semibold tracking-wide uppercase mb-5"
+                        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--badge-highlight-bg)] text-[var(--badge-highlight-text)] text-[10px] sm:text-xs font-semibold tracking-wide uppercase mb-5"
                     >
                         <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
                         Next-Gen Academic Collaboration Platform
