@@ -7,7 +7,6 @@ import {
     Filter,
     Users,
     ArrowRight,
-    Sparkles,
     Lock,
     Clock,
     CheckCircle2,
@@ -31,7 +30,6 @@ const PitchesContent = () => {
     const pathname = usePathname();
     const searchParams = useSearchParams();
 
-    // URL Param values
     const categoryFromUrl = searchParams.get('category') || 'All';
     const searchFromUrl = searchParams.get('search') || '';
     const pageFromUrl = parseInt(searchParams.get('page'), 10) || 1;
@@ -44,7 +42,6 @@ const PitchesContent = () => {
     const [search, setSearch] = useState(searchFromUrl);
     const [selectedCategory, setSelectedCategory] = useState(categoryFromUrl);
 
-    // Helper: Update URL Parameters
     const updateUrlParams = useCallback(
         (newCategory, newSearch, newPage = 1) => {
             const params = new URLSearchParams(searchParams.toString());
@@ -75,7 +72,6 @@ const PitchesContent = () => {
         [pathname, router, searchParams]
     );
 
-    // Live Debounce Search Input
     useEffect(() => {
         const timer = setTimeout(() => {
             if (search !== searchFromUrl) {
@@ -86,7 +82,6 @@ const PitchesContent = () => {
         return () => clearTimeout(timer);
     }, [search, selectedCategory, searchFromUrl, updateUrlParams]);
 
-    // Sync input states when URL changes directly (e.g. Back/Forward navigation)
     useEffect(() => {
         const frame = requestAnimationFrame(() => {
             setSelectedCategory(categoryFromUrl);
@@ -96,35 +91,43 @@ const PitchesContent = () => {
         return () => cancelAnimationFrame(frame);
     }, [categoryFromUrl, searchFromUrl]);
 
-    // Fetch API Data
     useEffect(() => {
         let active = true;
 
+        const applyResponse = (res) => {
+            if (!active) return;
+            if (res?.success) {
+                const list = res.data || [];
+                const total = res.total ?? list.length;
+                setPitches(list);
+                setTotalCount(total);
+                setTotalPages(res.totalPages || Math.ceil(total / limit) || 1);
+            } else {
+                setPitches([]);
+                setTotalCount(0);
+                setTotalPages(1);
+            }
+        };
+
         const fetchPitches = async () => {
-            setLoading(true);
+            setLoading((prev) => (pitches.length > 0 ? false : prev || true));
             try {
-                const res = await getAllPitches({
-                    category: categoryFromUrl,
-                    search: searchFromUrl,
-                    page: pageFromUrl,
-                    limit,
-                });
+                const res = await getAllPitches(
+                    {
+                        category: categoryFromUrl,
+                        search: searchFromUrl,
+                        page: pageFromUrl,
+                        limit,
+                    },
+                    {
+                        onBackgroundUpdate: (freshRes) => {
+                            applyResponse(freshRes);
+                        },
+                    }
+                );
 
                 if (!active) return;
-
-                if (res?.success) {
-                    const list = res.data || [];
-                    const total = res.total ?? list.length;
-                    setPitches(list);
-                    setTotalCount(total);
-                    setTotalPages(
-                        res.totalPages || Math.ceil(total / limit) || 1
-                    );
-                } else {
-                    setPitches([]);
-                    setTotalCount(0);
-                    setTotalPages(1);
-                }
+                applyResponse(res);
             } catch (err) {
                 if (!active) return;
                 console.error('Failed to fetch pitches:', err);
@@ -142,7 +145,6 @@ const PitchesContent = () => {
         };
     }, [categoryFromUrl, searchFromUrl, pageFromUrl]);
 
-    // Page Handler
     const handlePageChange = (newPage) => {
         updateUrlParams(selectedCategory, search, newPage);
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -193,9 +195,7 @@ const PitchesContent = () => {
     return (
         <div className="min-h-screen bg-[#FFFFFF] px-4 py-12 text-[#111827] sm:px-6 lg:px-8">
             <div className="mx-auto max-w-7xl">
-                {/* Header */}
                 <div className="mx-auto mb-10 max-w-3xl text-center">
-                    
                     <h1 className="mb-3 text-2xl font-bold tracking-tight text-[#111827] sm:text-3xl lg:text-4xl">
                         Explore Innovative{' '}
                         <span className="text-[#B45309]">Pitches</span>
@@ -206,7 +206,6 @@ const PitchesContent = () => {
                     </p>
                 </div>
 
-                {/* Filter & Search Bar */}
                 <div className="mb-8 rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] p-4 sm:p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <form
@@ -253,7 +252,6 @@ const PitchesContent = () => {
                         </div>
                     </div>
 
-                    {/* Active Filter Summary */}
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E6EC] pt-3 text-xs text-[#4B5563]">
                         <span>
                             Showing{' '}
@@ -288,7 +286,6 @@ const PitchesContent = () => {
                     </div>
                 </div>
 
-                {/* Grid Content */}
                 {loading ? (
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -344,7 +341,7 @@ const PitchesContent = () => {
                                 return (
                                     <article
                                         key={pitch._id}
-                                        className="group relative flex h-full flex-col justify-between overflow-hidden shadow-md rounded-2xl border-t-4 border-[#f38039] bg-[#FFFFFF] p-6 transition-colors hover:border-[#92400E]"
+                                        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border-t-4 border-[#f38039] bg-[#FFFFFF] p-6 shadow-md transition-colors hover:border-[#92400E]"
                                     >
                                         <span
                                             aria-hidden="true"
@@ -414,7 +411,6 @@ const PitchesContent = () => {
                             })}
                         </div>
 
-                        {/* Reusable Pagination */}
                         <div className="mt-10">
                             <Pagination
                                 currentPage={pageFromUrl}
@@ -429,7 +425,6 @@ const PitchesContent = () => {
     );
 };
 
-// Main Export Wrapped with Suspense boundary
 const PitchesPage = () => (
     <Suspense fallback={<div className="min-h-screen bg-[#FFFFFF]" />}>
         <PitchesContent />

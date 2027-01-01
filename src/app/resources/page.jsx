@@ -77,32 +77,39 @@ function LandingCurriculumContent() {
     useEffect(() => {
         let active = true;
 
+        const applyResponse = (res) => {
+            if (!active) return;
+            if (res?.data) {
+                const list = res.data || [];
+                const total = res.total ?? list.length;
+                setResources(list);
+                setTotalCount(total);
+                setTotalPages(res.totalPages || Math.ceil(total / limit) || 1);
+            } else {
+                setResources([]);
+                setTotalCount(0);
+                setTotalPages(1);
+            }
+        };
+
         const fetchCurriculum = async () => {
-            setLoading(true);
+            setLoading((prev) => (resources.length > 0 ? false : prev || true));
             try {
                 const res = await getPublicCurriculum(
                     selectedDept,
                     selectedSemester,
                     searchQuery,
                     pageFromUrl,
-                    limit
+                    limit,
+                    {
+                        onBackgroundUpdate: (freshRes) => {
+                            applyResponse(freshRes);
+                        },
+                    }
                 );
 
                 if (!active) return;
-
-                if (res?.data) {
-                    const list = res.data || [];
-                    const total = res.total ?? list.length;
-                    setResources(list);
-                    setTotalCount(total);
-                    setTotalPages(
-                        res.totalPages || Math.ceil(total / limit) || 1
-                    );
-                } else {
-                    setResources([]);
-                    setTotalCount(0);
-                    setTotalPages(1);
-                }
+                applyResponse(res);
             } catch (error) {
                 if (!active) return;
                 console.error('Failed to load curriculum:', error);
@@ -147,7 +154,6 @@ function LandingCurriculumContent() {
     return (
         <div className="min-h-screen bg-[#FFFFFF] px-4 py-12 text-[#111827] sm:px-6 lg:px-8">
             <div className="mx-auto max-w-7xl space-y-8">
-                {/* Hero Header with Go to Classroom CTA */}
                 <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[#E2E6EC] bg-[#FAF8F5] p-6 sm:p-8 md:flex-row md:items-center">
                     <div className="max-w-2xl space-y-3">
                         <h1 className="text-2xl font-bold tracking-tight text-[#111827] sm:text-4xl">
@@ -170,10 +176,8 @@ function LandingCurriculumContent() {
                     </Link>
                 </div>
 
-                {/* Control Bar: Department, Search & Semester */}
                 <div className="space-y-4 rounded-2xl border border-[#E2E6EC] bg-[#F5F7FA] p-4 sm:p-5">
                     <div className="flex flex-col items-stretch justify-between gap-4 lg:flex-row lg:items-center">
-                        {/* Department Selector */}
                         <div className="flex flex-wrap items-center gap-2">
                             <Filter className="hidden h-4 w-4 text-[#B45309] sm:block" />
                             <span className="hidden text-xs font-semibold uppercase tracking-wider text-[#4B5563] sm:block">
@@ -194,8 +198,8 @@ function LandingCurriculumContent() {
                                                 )
                                             }
                                             className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isSelected
-                                                ? 'border-[#B45309] bg-[#B45309] text-[#FFFFFF]'
-                                                : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#374151] hover:border-[#B45309]/40 hover:bg-[#FEF3C7]/60 hover:text-[#92400E]'
+                                                    ? 'border-[#B45309] bg-[#B45309] text-[#FFFFFF]'
+                                                    : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#374151] hover:border-[#B45309]/40 hover:bg-[#FEF3C7]/60 hover:text-[#92400E]'
                                                 }`}
                                         >
                                             {dept}
@@ -205,7 +209,6 @@ function LandingCurriculumContent() {
                             </div>
                         </div>
 
-                        {/* Search Bar */}
                         <div className="relative w-full lg:w-88">
                             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4B5563]" />
                             <input
@@ -228,7 +231,6 @@ function LandingCurriculumContent() {
                         </div>
                     </div>
 
-                    {/* Semester Navigation Tabs */}
                     <div className="border-t border-[#E2E6EC] pt-4">
                         <div className="flex gap-2 overflow-x-auto pb-1">
                             {SEMESTERS.map((sem) => {
@@ -245,8 +247,8 @@ function LandingCurriculumContent() {
                                             )
                                         }
                                         className={`whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors ${isActive
-                                            ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
-                                            : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#4B5563] hover:border-[#D1D5DB] hover:bg-[#ECEFF4] hover:text-[#111827]'
+                                                ? 'border-[#B45309] bg-[#FEF3C7] text-[#92400E]'
+                                                : 'border-[#E2E6EC] bg-[#FFFFFF] text-[#4B5563] hover:border-[#D1D5DB] hover:bg-[#ECEFF4] hover:text-[#111827]'
                                             }`}
                                     >
                                         {sem === 'All'
@@ -258,7 +260,6 @@ function LandingCurriculumContent() {
                         </div>
                     </div>
 
-                    {/* Active Filter Summary */}
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E6EC] pt-3 text-xs text-[#4B5563]">
                         <span>
                             Showing{' '}
@@ -296,7 +297,6 @@ function LandingCurriculumContent() {
                     </div>
                 </div>
 
-                {/* Course Grid */}
                 {loading ? (
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                         {[1, 2, 3, 4, 5, 6].map((i) => (
